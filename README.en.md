@@ -1,51 +1,114 @@
-# Codex Quota Scheduler
+# Codex Quota Scheduler · Windows & Android
 
-[简体中文](README.md) · **English**　｜　[Download](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [Build and contribute](CONTRIBUTING.md)
+[简体中文](README.md) · **English**　｜　[Latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
-Check five-hour and weekly Codex usage, schedule one-time or recurring requests per account, and prioritize interrupted sessions on Windows. Android works independently for cloud schedules and can also pair with a Windows computer. The application interface is in Simplified Chinese.
+**When Codex hits a usage limit, which session should resume first?**
 
-**Created and maintained by [Tpare123](https://github.com/Tpare123)**. The maintainer defined the requirements and interactions and provided test feedback. OpenAI Codex assisted with most of the implementation and documentation. This is an independent project with no official affiliation with OpenAI or GitHub.
+Check your five-hour and weekly Codex quota on Android, schedule a lightweight request through ChatGPT Tasks, or pair your phone with Windows to prioritize interrupted coding sessions. Your PC can auto-resume selected sessions in their original workspaces after a quota reset.
 
-> Activating a window sends a real request that may consume quota. It cannot increase your allowance, reset a window early or bypass limits. Whether ChatGPT and Codex share an allowance depends on the account and plan. A completed task alone cannot prove a new five-hour period has started. [Official usage guidance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits)
+The interface is in Simplified Chinese. This guide includes the labels you'll see in the app.
 
-## Install
+| Check the reset time | Verify a cloud schedule | Prioritize Windows sessions |
+| :---: | :---: | :---: |
+| ![Android quota monitor with a 22:20 reset and 22:25 request](docs/phone-home.png) | ![A verified one-time task and a weekday draft on the same account](docs/phone-tasks.png) | ![Login fix first, regression tests second, documentation ignored](docs/phone-queue.png) |
 
-| Platform | Stable release, v1.9.1 | Requirements |
+*Android previews with synthetic data. Select an image to enlarge it.*
+
+## Your quota resets at 22:20. What happens next?
+
+It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quota remains. Pick a plan based on whether you need your computer to do any work.
+
+| Goal | Choose | What happens |
+| --- | --- | --- |
+| Shut down the PC and send a small request five minutes after reset | **ChatGPT cloud task** | Verify the 22:25 schedule before you leave. ChatGPT can then run it while your devices are offline |
+| Fix a login timeout before running regression tests | **Windows resume queue** | Put the fix first, tests second and mark documentation as ignored. Windows checks the account, quota and Codex desktop app before attempting the sessions in order |
+| Decide later | **Quota monitor only** | Refresh to see remaining usage, reset countdowns and the last sync time. No activation plan required |
+
+> **A warmup sends a real request and may consume quota.** It cannot add quota, reset limits early or bypass restrictions. Completion in ChatGPT alone doesn't prove that a new Codex window started. Shared usage depends on your account, plan and feature. Check [OpenAI's usage guidance](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits) and your account's usage page.
+
+## Why choose this scheduler?
+
+- **Schedule from Android without a PC.** Sign in, refresh quota, create a cloud task and check that ChatGPT lists it. Pair with Windows when you want to control a local project. A cloud warmup cannot work on files on a powered-off PC.
+- **Choose what resumes.** The queue lists sessions whose most recent turn failed because the quota ran out. Drag to reorder, select a subset and ignore jobs you want to leave untouched. Windows rechecks the selection before sending.
+- **Keep multiple accounts separate.** Each account supports multiple plans and remembers separate delays for five-hour and weekly resets. If the logged-in Codex account changes, Windows stops before sending a request under the wrong identity.
+- **Recover from uncertain submissions.** The app checks the task identifier, time and recurrence against the website. It blocks overlapping cloud schedules it detects for the same account. After a connection loss, check the original entry before trying again.
+
+## Download and install
+
+| Platform | Stable v1.9.1 | Requirements |
 | --- | --- | --- |
 | Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0 or later, WebView 87+ for the UI. Isolated sign-in requires multi-profile WebView support |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Download the platform package from [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases), then compare its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt). Windows may display an unknown publisher warning because the executable is unsigned. The Android APK is signed. Verify the source and keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
-1. **Windows** — Extract the entire ZIP into a writable folder. Keep the runtimes folder and run `ShiQi.exe`. Sign in with the [Codex CLI](https://developers.openai.com/codex/cli/) and select 刷新 (refresh). Local usage checks, requests and session resumption require the CLI. Closing the window leaves the tray app running by default.
-2. **Android** — Select 连接 ChatGPT, enter your account email and sign in on the official site inside the app. Tap refresh at the top right. Accounts have separate website profiles. Sign in again if a session expires. The 约 prefix indicates an estimate derived from the site's countdown.
-3. **Schedule** — Select an account and choose a time or a delay after a reset. The app remembers the five-hour and weekly delays separately. Choose once, daily, weekdays or selected days. 保存草稿 saves locally. 创建并自动检验 submits and checks the website. Verify an uncertain submission before trying again.
-4. **History and updates** — Completed one-time tasks move to 执行记录. Tap the GitHub icon next to refresh and select 检查更新. The app checks stable releases on request. Download and install manually. Exit Windows from its tray menu before upgrading. For Android, install a newer APK signed with the same key.
+### Schedule a cloud warmup on Android
 
-![Windows demo account](docs/windows.png)
+1. Install the APK, choose 连接 ChatGPT, enter your account email and sign in on the official site inside the app. Tap refresh at the top right. Check the account and sync time. The 约 prefix marks a reset estimated from the site's countdown.
+2. Tap 新建计划 → ChatGPT 云端. Select 下一次五小时额度重置 for the next five-hour reset and enter a delay such as 5 minutes. If your weekly quota is exhausted, check the weekly reset first. Each delay is remembered separately and can be zero.
+3. For a fixed routine, select 每天 (daily), 工作日 (weekdays) or 每周 (selected days), such as Monday and Wednesday at 07:30. **The cloud follows the submitted schedule.** It doesn't recalculate the time from live quota before each run.
+4. Tap 创建并自动检验 to create and verify. Check the result on the plan card. A saved draft won't run. Sign-in expiry, website changes and plan restrictions can affect scheduling. See [ChatGPT Tasks](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt).
+
+### Auto-resume Codex sessions on Windows
+
+1. Extract the whole ZIP to a writable folder, keep `runtimes` and launch `ShiQi.exe`. Sign in with [Codex CLI](https://developers.openai.com/codex/cli/) and select 刷新. Local quota checks, requests and resumption require the CLI.
+2. Go to 续跑队列 → 重新扫描. Check the sessions and directories, drag the right-hand handles and select 按顺序安排续跑. **If nothing is checked, the default includes all non-ignored sessions.** Review the list before enabling the plan.
+3. Pick a time or wait for the five-hour limit, weekly limit or both to reset. A local reset rule can run once or after each reset, with optional day and time restrictions.
+4. Keep the PC awake, connected and running the scheduler. Closing the window minimizes it to the tray by default. Resuming requires the Codex desktop app. **A resumed session uses the original model's quota and may write to the original workspace.**
+
+![Quota overview and queue entry on a Windows demo profile](docs/windows.png)
+
+### Manage the Windows queue from your phone
+
+Connect both devices to the same trusted LAN. Select 连接手机 on Windows. On Android go to 设置 → 工作电脑 → 配对 and enter the PC's LAN address. Compare the pairing codes before approving on Windows. Switch to the paired computer's account to reorder sessions or schedule a batch. Execution stays on Windows. Keep TCP port 38467 off the public internet.
+
+## Frequently asked questions
+
+### Can I schedule a warmup with Windows alone?
+
+Yes. Choose ChatGPT 云端 and sign in to the target account in the embedded window, or select 改用本机计划 to schedule a local request. Pick one. A scheduled Windows warmup checks whether a window is already active. A cloud task follows its schedule on ChatGPT.
+
+### What if the Codex desktop app is closed?
+
+If the scheduler is running but the desktop app is absent before the first session, Windows keeps the queue and attempts a lightweight request when allowed. If the desktop app exits mid-batch, the remaining sessions stay queued. Local plans cannot run on time while the PC is asleep or off.
+
+### How do I tell whether a scheduled request worked?
+
+| Status | What it establishes | What to do |
+| --- | --- | --- |
+| 草稿 (draft) | Saved on this device only | Submit and verify if you want it to run |
+| Pending, time mismatch or multiple matches | The app couldn't verify a single matching schedule | Choose 检验 or 自动检验 on the original entry before resubmitting |
+| 官网已核验 (verified) | A matching schedule was found | Check the website and history after the scheduled time |
+| 官网已完成 (completed) | ChatGPT reports that the task finished | Refresh the correct account's usage page and check whether the five-hour reset changed |
+
+### How do duplicate prevention and cleanup work?
+
+Windows skips a scheduled local warmup if it already knows of a matching cloud activation in the same minute for that account. Devices working offline and tasks created outside the app can still overlap. Manage each schedule from one device where possible.
+
+Completed one-time tasks move to 执行记录 (history). Recurring plans remain listed. Per-account cleanup defaults to removing eligible one-time tasks three days after confirmed completion. It requires evidence that this app created the task. You can keep the latest N entries or turn cleanup off. Android cleanup requires the app to be open and signed in. **Removing a local entry or uninstalling won't cancel a remote task.** Check ChatGPT after edits or cancellations.
+
+### How do I check for updates? What has been tested?
+
+Tap the GitHub icon → 检查更新. The app checks stable releases on request. Download and install manually. If GitHub rate-limits the check, retry later or visit the [latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest). Exit the Windows tray app before updating. Install the newer Android APK with the same signing key over the existing app.
+
+On one HONOR phone running Android 16, v1.9.0 detected v1.9.1. After an in-place upgrade, history remained available, quota sync worked and the new build reported it was up to date. More device, WebView and account coverage is welcome.
 
 <details>
-<summary>Android project and update sheet</summary>
+<summary>Android update panel and implementation references</summary>
 
-<img src="docs/android.png" width="320" alt="Android project and update controls">
+<img src="docs/android.png" width="300" alt="Android GitHub project and update panel preview">
 
-These images show synthetic or empty profiles. The Android image uses a mobile viewport.
+Explore [session checks and fallback](windows/src/Scheduler.cs), [cloud overlap checks](windows/src/CloudGuard.cs), [Android scheduling and cleanup rules](android/app/src/main/assets/core.js), [mobile regression tests](android/tests/functional.cjs) and [build instructions](CONTRIBUTING.md).
+
 </details>
 
-## Where tasks run
+## Privacy and contributions
 
-- **Cloud schedules** run in ChatGPT once created successfully. The computer can be offline. Timing and model availability depend on the service.
-- **Local schedules** require a running Windows app, an available account and connectivity. Ordered resume skips ignored sessions. If Codex Desktop is closed, the scheduler attempts a lightweight request and keeps the queue. Resuming may modify the original workspace.
-- **Optional pairing** uses a trusted LAN. Select 连接手机 on Windows and pair from Android settings. Compare the pairing codes. Keep TCP 38467 off the public internet.
+Profiles, plans and history are stored on your devices. Online features contact OpenAI. A paired phone can read session titles and paths on the PC. The maintainer runs no telemetry or account sync server. [Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md)
 
-Schedules are stored separately. Removing a local entry does not cancel the online task. Verify edits and cancellations on the website. By default cleanup only considers one-time tasks with verified ownership three days after completion was first confirmed. On Android this requires the app to be active and signed in. Concurrent scheduling on separate offline devices may create duplicates.
+- [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) with your OS, app version, steps and expected result. Redact emails, account IDs, paths and chats. Never post sign-in files, tokens or pairing codes.
+- [Contributions and translations](CONTRIBUTING.md) are welcome. If this helped you pick up an interrupted session, please **star the repository** ⭐.
 
-## Help and contributions
+Created and maintained by [Tpare123](https://github.com/Tpare123). The maintainer defined the requirements, designed the interactions and provided test feedback. OpenAI Codex assisted with most code and documentation. This independent project has no official affiliation with OpenAI or GitHub.
 
-Read the [privacy notes](PRIVACY.md) before pairing or sharing diagnostics. Login restrictions, connectivity or website changes may interrupt automation. Testing covers a limited set of devices and accounts.
-
-- [Report a bug or request a feature](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose). Include the version, OS, reproduction steps and expected result. Redact identities, paths, conversations and credentials.
-- See [Contributing](CONTRIBUTING.md) for builds and pull requests. Translations and compatibility fixes are welcome.
-- If this saves you time, **Star this repository** ⭐ to find it again.
-
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security reports](SECURITY.md)
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
