@@ -10,12 +10,12 @@ Check five-hour and weekly Codex usage, schedule one-time or recurring requests 
 
 ## Install
 
-| Platform | First public release, v1.9.0 | Requirements |
+| Platform | Stable release, v1.9.1 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/CodexQuotaScheduler-1.9.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/CodexQuotaScheduler-1.9.0-Android.apk) | Android 8.0 or later, WebView 87+ for the UI. Isolated sign-in requires multi-profile WebView support |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0 or later, WebView 87+ for the UI. Isolated sign-in requires multi-profile WebView support |
 
-Download the platform package from [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases), then compare its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/SHA256SUMS.txt). Windows may display an unknown publisher warning because the executable is unsigned. The Android APK is signed. Verify the source and keep device protections enabled.
+Download the platform package from [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases), then compare its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt). Windows may display an unknown publisher warning because the executable is unsigned. The Android APK is signed. Verify the source and keep device protections enabled.
 
 1. **Windows** — Extract the entire ZIP into a writable folder. Keep the runtimes folder and run `ShiQi.exe`. Sign in with the [Codex CLI](https://developers.openai.com/codex/cli/) and select 刷新 (refresh). Local usage checks, requests and session resumption require the CLI. Closing the window leaves the tray app running by default.
 2. **Android** — Select 连接 ChatGPT, enter your account email and sign in on the official site inside the app. Tap refresh at the top right. Accounts have separate website profiles. Sign in again if a session expires. The 约 prefix indicates an estimate derived from the site's countdown.

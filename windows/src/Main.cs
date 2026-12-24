@@ -83,7 +83,7 @@ partial class MainWin : Window
         var acct = Btn("", Accounts, "#1A2F4C");
         acct.Content = V(Txt("账号管理     ⇄", 11, "#ABBFDE"), Pad(account, 0, 7), Pad(footer, 0, 5));
         acct.HorizontalContentAlignment = HorizontalAlignment.Left;
-        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.9.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
+        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.9.1", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
         DockPanel.SetDock(bottom, Dock.Bottom);
         side.Children.Add(bottom);
         nav = Pad(V(), 13, 0, 13);

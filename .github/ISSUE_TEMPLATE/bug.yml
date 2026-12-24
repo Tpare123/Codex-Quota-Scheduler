@@ -11,7 +11,7 @@ body:
     id: platform
     attributes:
       label: 软件版本与系统 / Version and platform
-      placeholder: v1.9.0 · Windows 11 / Android 16 · WebView version
+      placeholder: v1.9.1 · Windows 11 / Android 16 · WebView version
     validations:
       required: true
   - type: textarea

@@ -697,6 +697,7 @@ class Tests
                 U.Root = Path.Combine(Path.GetTempPath(), "ShiQiTests-" + Guid.NewGuid().ToString("N"));
                 int code = 0;
                 string json = "{\"tag_name\":\"v1.10.0\",\"assets\":[{\"name\":\"CodexQuotaScheduler-1.10.0-Windows.zip\"}]}";
+                Ok(System.Net.ServicePointManager.SecurityProtocol == (System.Net.SecurityProtocolType)0, "use system TLS defaults for GitHub");
                 Ok(Releases.ReadVersion(json) > new Version(1,9,0), "numeric version comparison");
                 foreach (var invalid in new[] {json.Replace("Windows.zip","Android.apk"),json.Replace("v1.10.0","v1.10.0-beta"),json.Insert(1,"\"prerelease\":true,"),json.Insert(1,"\"draft\":true,")})
                 {

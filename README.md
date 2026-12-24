@@ -10,12 +10,12 @@
 
 ## 下载与安装
 
-| 平台 | 首个正式版本 v1.9.0 | 使用条件 |
+| 平台 | 正式版 v1.9.1 | 使用条件 |
 | --- | --- | --- |
-| Windows | [便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/CodexQuotaScheduler-1.9.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [安装包 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/CodexQuotaScheduler-1.9.0-Android.apk) | Android 8.0 及以上。界面需要 WebView 87+，独立登录需要支持多配置文件的 WebView |
+| Windows | [便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [安装包 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0 及以上。界面需要 WebView 87+，独立登录需要支持多配置文件的 WebView |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源代码。可用 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.0/SHA256SUMS.txt) 核对文件。Windows 版没有受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请确认来源，不要关闭系统保护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源代码。可用 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt) 核对文件。Windows 版没有受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请确认来源，不要关闭系统保护。
 
 ## 第一次使用
 
