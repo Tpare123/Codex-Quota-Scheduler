@@ -1,0 +1,147 @@
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const Q=require('../app/src/main/assets/core');
+const {chromium}=require('playwright');
+const fixed=new Date(2027,0,4,5,0).getTime();
+let cases=0;
+for(let mask=1;mask<128;mask++)for(let i=0;i<7;i++)for(const delta of [-1,0,1]){
+ const t=fixed+i*86400000;
+ let shift=delta<0?0:1;
+ while(!(mask&(1<<((i+shift)%7))))shift++;
+ assert.equal(Q.future(mask,'05:00',t+delta),t+shift*86400000);cases++;
+}
+for(const wrong of [-1,1441,'',NaN,5.2,'3e1'])assert.throws(()=>Q.delay(wrong));
+const multi={kind:'custom',days:31,clock:'01:00',times:'01:00,13:30',source:'pc',due:fixed+510*60000};
+assert.equal(Q.next(multi,fixed),fixed+510*60000);
+assert(Q.overlap(multi,{days:1,due:fixed-240*60000}));
+assert(!Q.overlap(multi,{days:64,due:fixed-240*60000}));
+let a={id:'A',delays:{five:0,week:1440},five:{reset:fixed+65000},week:{reset:fixed+373000,left:2},tasks:[],logs:[]};
+assert.equal(Q.suggest(a,fixed).due,fixed+120000);
+a.week.left=0;assert.equal(Q.suggest(a,fixed).due,fixed+86400000+420000);
+assert.equal(Q.prepare(a,{kind:'week',delay:0},fixed).due,fixed+420000);
+const d={days:1,due:fixed};
+assert(Q.overlap(d,{days:31,due:fixed+86400000}));
+assert(Q.overlap(d,{days:0,due:fixed+604800000}));
+assert(!Q.overlap(d,{days:2,due:fixed+86400000}));
+assert(!Q.overlap(d,{days:0,due:fixed+60000}));
+assert(!Q.overlap(d,{days:0,due:fixed,archived:true}));
+for(let i=0;i<6;i++){
+ const t={id:String(i),days:0,due:fixed-300000,completed:fixed-i*86400000,tag:'SQ-AB0123456'+i,source:'cloud',owned:i===4?'B':'A',verdict:i===5?'duplicate':'completed'};
+ Q.archive(a,t,'done');Q.archive(a,t,'done');a.tasks.push(t);
+}
+assert.equal(a.logs.length,6);assert.deepEqual(Q.cleanup(a,fixed).map(t=>t.id),['3']);
+a.clean={mode:'keep',count:2};assert.deepEqual(Q.cleanup(a,fixed).map(t=>t.id),['2','3']);
+a.clean.mode='off';assert.deepEqual(Q.cleanup(a,fixed),[]);
+console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, history and cleanup policies');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge',headless:true});
+ try{
+ const page=await browser.newPage({locale:'zh-CN',timezoneId:'Asia/Shanghai',hasTouch:true,isMobile:true});
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));page.setDefaultTimeout(4500);
+ const usage=fs.readFileSync('app/src/main/assets/usage.js','utf8');
+ await page.route('**/*',async r=>{
+    let u=new URL(r.request().url());
+    if(u.hostname==='chatgpt.com')return r.fulfill({body:'<main></main>',contentType:'text/html'});
+    if(u.hostname!=='appassets.androidplatform.net')return r.abort();
+    let f=u.pathname.slice(1);
+    if(!['index.html','style.css','core.js','app.js'].includes(f))return r.abort();
+    await r.fulfill({path:'app/src/main/assets/'+f});
+ });
+ await page.goto('https://chatgpt.com/scheduled');
+ await page.evaluate(fs.readFileSync('app/src/main/assets/app-prompt.js','utf8'));
+ for(const [title,extra,expect] of [['随时掌握定时任务的进度','',1],['Create and manage tasks in the ChatGPT app','',1],['删除任务','',0],['随时掌握定时任务的进度','<input>',0],['随时掌握定时任务的进度','<button>授权</button>',0],['请登录','',0]]){
+  await page.evaluate(([title,extra])=>{
+   window.dismissals=window.opens=0;
+   document.body.innerHTML='<div role="dialog"><button aria-label="关闭" id="dismiss">×</button><h3>'+title+'</h3><button id="download">在应用中打开</button>'+extra+'</div>';
+   document.querySelector('#dismiss').onclick=()=>window.dismissals++;
+   document.querySelector('#download').onclick=()=>window.opens++;
+  },[title,extra]);
+  await page.waitForTimeout(260);
+  assert.deepEqual(await page.evaluate(()=>[window.dismissals,window.opens]),[expect,0]);
+ }
+ console.log('PASS delayed app prompts, ambiguous dialogs, login, delete, form and authorization guards');
+ await page.goto('https://chatgpt.com/codex/settings/usage');
+ for(const [str,x,y] of [['5 小时限额\n剩余 77%\n重置时间 20:40\n每周限额\n剩余 32%\n重置时间 12月26日 09:00',77,32],['5-hour usage limit\n67% left\nResets 8:30 PM\nWeekly usage limit\n51% left',67,51],['5-hour usage limit\nNo data\nWeekly usage limit\n42% left',undefined,42],['5 小时限额\n还剩 0%\n每周限额\n代码审查\n68% 剩余',0,undefined]]){
+  await page.locator('main').evaluate((e,v)=>e.innerText=v,str);
+  let result=await page.evaluate(usage);assert.equal(result?.five?.left,x);assert.equal(result?.week?.left,y);
+ }
+ await page.goto('https://chatgpt.com/settings/usage');
+ for(const [sample,left,other,dx,dy] of [
+  ['套餐限额\n5 小时限额\n5小时1分钟后重置\n剩余 100%\n每周限额\n2天19小时后重置\n剩余 28%',100,28,301,4020],
+  ['5 小时限额\n3小时后重置 剩余 0%\n每周限额\n15 分钟后重置 剩余 42%',0,42,180,15],
+  ['5-hour limit\nResets in 1h 3m\n22% left\nWeekly limit\nResets in 5 days 4 hours\n3% remaining',22,3,63,7440],
+  ['每周限额\n5小时1分钟后重置\n剩余 30%',undefined,30,0,301],
+  ['5 小时限额\n重置中\n每周限额\n1天后重置\n剩余 20%',undefined,20,0,1440]
+ ]){
+   await page.locator('main').evaluate((el,s)=>el.innerText=s,sample);
+   const now=await page.evaluate(()=>Date.now()),value=await page.evaluate(usage);
+   assert.equal(value?.five?.left,left);assert.equal(value?.week?.left,other);
+   for(const [key,min] of [['five',dx],['week',dy]])if(min){
+     assert.equal(value[key].approx,true);
+     assert(Math.abs(value[key].reset-now-min*60000)<2000);
+   }
+ }
+ console.log('PASS relative reset times, Chinese and English, 5h heading ambiguity, weekly-only plan');
+ await page.goto('https://appassets.androidplatform.net/index.html');
+ const tap=async name=>page.getByRole('button',{name,exact:true}).first().click();
+ await page.setViewportSize({width:390,height:844});
+ await tap('GitHub · 关于与检查更新');
+ if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
+ for(const [r,status,update] of [[{version:'1.10.0'},'发现 Android 新版',true],[{version:'1.9.0'},'当前已是最新版本',false],[{version:'1.9.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+    await page.evaluate(r=>window.projectResult(r),r);
+    assert.ok((await page.innerText('#releaseState')).includes(status));
+    assert.equal(await page.locator('#download button').count(),Number(update));
+ }
+ await tap('关闭');
+ await tap('连接 ChatGPT');await page.fill('#email','demo@example.org');await tap('保存');
+ await page.evaluate(()=>{a.five={reset:Date.now()+4850000,left:68};a.week={reset:Date.now()+38600000,left:93};a.at=Date.now();save();render()});
+ await tap('新建计划');await page.selectOption('#kind','five');await page.fill('#minutes','9');await tap('保存草稿');
+ assert.equal(await page.evaluate(()=>a.tasks.length),1);
+ await page.reload();await tap('新建计划');await page.selectOption('#kind','five');assert.equal(await page.inputValue('#minutes'),'9');
+ await page.selectOption('#kind','week');assert.equal(await page.inputValue('#minutes'),'5');
+ await page.fill('#minutes','0');await tap('保存草稿');
+ assert.deepEqual(await page.evaluate(()=>a.delays),{five:9,week:0});
+ await tap('新建计划');await page.selectOption('#kind','week');await tap('保存草稿');assert.equal(await page.evaluate(()=>a.tasks.length),2);
+ await tap('关闭');await tap('新建计划');await tap('每周');await tap('三');await page.fill('#clock','10:00');await tap('保存草稿');
+ assert.equal(await page.evaluate(()=>a.tasks.at(-1).days),5);
+ await tap('新建计划');await tap('每天');await page.fill('#clock','10:00');await tap('保存草稿');assert.equal(await page.evaluate(()=>a.tasks.length),3);await tap('关闭');
+ await tap('编辑');await page.fill('#name','<test> & "计划"');await tap('保存修改');assert.equal(await page.locator('test').count(),0);
+ await tap('删除');await tap('取消');assert.equal(await page.evaluate(()=>a.tasks.length),3);
+ await tap('删除');await tap('确认删除');assert.equal(await page.evaluate(()=>a.tasks.length),2);
+ await tap('设置');await tap('管理');await tap('添加 ChatGPT 账号');await page.fill('#email','another.account.with.long.address@example.org');await tap('保存');
+ assert.deepEqual(await page.evaluate(()=>a.delays),{five:5,week:5});
+ await page.evaluate(()=>{a.five={left:100,reset:Date.now()+800000};a.week={left:0,reset:Date.now()+900000};a.queue=[{title:'测试任务',model:'demo',key:'a',updated:Date.now()}];a.pc='a';a.logs=[{title:'任务',source:'pc',checked:Date.now(),result:'完成'}];save();render()});
+ await page.evaluate(()=>go('home'));
+ await tap('新建计划');await tap('电脑本地');await tap('优先续跑');await tap('工作日');await page.fill('#clock','11:00');await tap('添加时间');await page.fill('#time0','01:00');
+ assert.deepEqual(await page.evaluate(()=>{const t=formTask();return [t.days,t.times,t.job]}),[31,'01:00,11:00','smart']);
+ await tap('不重复');await page.selectOption('#kind','week');await tap('每次重置');await tap('日');await page.fill('#minutes','7');
+ assert.deepEqual(await page.evaluate(()=>{const t=formTask();return [t.kind,t.repeat,t.delay,t.weekMask]}),['week',true,7,63]);
+ await tap('关闭');
+ assert.deepEqual(await page.evaluate(()=>{
+    const x=a, t={id:'s',source:'cloud',title:'case',due:Date.now()+600000,days:0,sent:true,pending:true}; t.requested=t.due;x.tasks.push(t);
+    portalResult({account:x.id,id:t.id,code:'found',mode:'check'});const noReceipt=!t.owned;
+    portalResult({account:x.id,id:t.id,code:'found',mode:'create',submitted:true});const owned=t.owned===x.id;
+    portalResult({account:x.id,id:t.id,code:'time',mode:'check'});const changed=t.changed;
+    x.tasks.pop();return [noReceipt,owned,changed]
+ }),[true,true,true]);
+ console.log('PASS PC masks, multiple clocks, smart mode, positive receipt required, changed time detection');
+ let views=0;
+ for(const [w,h] of [[320,568],[360,740],[393,852],[412,915],[568,320],[844,390],[600,900],[768,1024],[1024,768]]){
+   await page.setViewportSize({width:w,height:h});
+   for(const dark of [false,true]){
+     await page.emulateMedia({colorScheme:dark?'dark':'light',reducedMotion:'reduce'});
+     for(const which of ['home','tasks','queue','log','prefs','new','week','pcRepeat','pcReset','accounts','delay','clean','pair','about','github']){
+       let overflow=await page.evaluate(({which,dark})=>{
+         document.body.style.fontSize=dark?'20px':'15px';go(pages[which]?which:'home');
+         if(which==='week'){newEditor(a);editor.frequency='weekly';editor.days=5;drawEditor()}
+         else if(which==='pcRepeat'||which==='pcReset'){newEditor(a);editor.source='pc';if(which==='pcRepeat'){editor.frequency='daily';editor.more=['08:00']}else{editor.kind='week'}drawEditor()}
+         else if(!pages[which])run(which,'');
+         const out=[document.documentElement,$('#sheet'),$('#app'),$('nav')].filter(x=>x.scrollWidth>x.clientWidth+2);
+         return out.map(e=>e.id||e.tagName);
+       },{which,dark});
+       assert.deepEqual(overflow,[],w+'x'+h+' '+which+' overflow '+overflow);views++;
+     }
+   }
+ }
+ assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

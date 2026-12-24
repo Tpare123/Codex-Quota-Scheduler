@@ -1,0 +1,19 @@
+# 隐私说明 / Privacy
+
+- Windows 在当前用户的本机数据目录保存账号资料、额度快照、排期、续跑队列与执行记录。Android 在应用私有目录保存相应状态。登录由官网或官方 CLI 完成，内置浏览器会保留网站登录状态。卸载或删除本地记录不会自动取消官网任务。
+- 同步额度、使用 Codex 或创建在线任务需要连接 OpenAI。任务指令、时间及服务处理所需的内容会发送到对应服务。续跑可能使用原会话和项目上下文。请只使用自己有权操作的账号和项目。
+- 可选配对允许已授权的手机读取电脑的额度、计划、会话标题、路径和记录，并控制本地任务。仅在可信局域网使用，在手机丢失或转让前撤销配对。
+- 手动检查更新会请求 GitHub 的公开 Releases API，GitHub 可见网络地址等常规请求信息。请求不附加调度器账号、令牌或任务内容。打开外部链接时适用相应网站的政策。应用没有作者运营的遥测或云同步后端。
+- 不要公开本地数据目录、登录文件、网页配置、配对数据、未遮挡截图或原始日志。公开 Issues 中的内容任何人都能看到。
+
+## English
+
+Windows saves account metadata, quota snapshots, plans, the queue and history under the current user's local application data. Android uses private app storage. The official site or CLI handles login. Embedded browsers retain sign-in state. Deleting a local entry or uninstalling does not cancel remote schedules.
+
+Quota sync, cloud scheduling and Codex requests contact OpenAI. Instructions, scheduling data and relevant context are sent to the service. Resumed sessions may use existing project content. Use only authorized accounts and workspaces.
+
+Optional pairing allows the approved phone to access the computer's snapshots, plans, session titles, paths and history and control local jobs. Use a trusted LAN and revoke access if the phone changes hands.
+
+Manual update checks contact GitHub's public Releases API. GitHub can see standard network metadata such as IP address. The request includes no scheduler account data, tokens or task content. External websites have their own policies. The project operates no telemetry or sync server.
+
+Keep local storage, credentials, browser profiles, pairing data, unredacted screenshots and raw logs private. Issues are public.

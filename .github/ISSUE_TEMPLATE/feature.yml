@@ -1,0 +1,17 @@
+name: 功能建议 / Feature request
+description: 提出一个改进建议 / Suggest an improvement
+title: "[Feature] "
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: 使用场景与平台 / Use case and platform
+      description: 请勿提供个人信息 / Please omit private details
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 希望如何改进 / Proposed behavior
+    validations:
+      required: true

@@ -1,0 +1,4 @@
+<resources><style name="Theme.Quota" parent="Theme.Quota.Base">
+<item name="android:windowLightNavigationBar">true</item>
+<item name="android:navigationBarColor">#FFFFFF</item>
+</style></resources>

@@ -1,0 +1,29 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'app.quota.mobile'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.quota.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode 3
+        versionName '1.9.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.dev' }
+        simulation { initWith debug; applicationIdSuffix '.simulation'; signingConfig signingConfigs.debug }
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+}
+dependencies {
+    androidTestImplementation 'androidx.collection:collection:1.1.0'
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.0'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

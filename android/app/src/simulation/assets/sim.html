@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<main><h3>离线测试 · 定时任务</h3><button onclick="document.querySelector('dialog').show()">添加</button><div id="items"></div></main>
+<dialog role="dialog"><textarea></textarea>
+<button role="switch" aria-checked="false">重复执行任务</button><button id="date"></button>
+<input role="combobox" aria-label="时间">
+<button aria-label="模型">GPT-6 Luna</button><button aria-label="强度">轻度</button>
+<button aria-label="时区">Asia/Shanghai</button><button id="create">创建</button></dialog>
+<script>
+const due=new Date(DUE_SECONDS*1000),show=()=>{let items=document.getElementById('items');items.innerText='';
+for(const entry of JSON.parse(localStorage.tasks||'[]')){const li=document.createElement('article');li.dataset.testid='task-card';const parts=entry.split('\n');for(const part of parts){const cell=document.createElement('div');cell.textContent=part;li.append(cell)}items.append(li)}
+if(!items.children.length)items.innerText='暂无定时任务'};
+document.getElementById('date').innerText=due.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+document.getElementById('create').onclick=()=>{
+const rows=JSON.parse(localStorage.tasks||'[]');
+rows.push(document.querySelector('textarea').value+'\n'+due.getFullYear()+'年'+(due.getMonth()+1)+'月'+due.getDate()+'日 '+document.querySelector('input').value+' · 一次');
+localStorage.tasks=JSON.stringify(rows);document.querySelector('dialog').close();show()};
+show();
+</script>

@@ -1,0 +1,83 @@
+'use strict';
+const Quota=(()=>{
+ const pad=n=>String(n).padStart(2,'0'), date=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+ const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+ const bit=d=>1<<((d.getDay()+6)%7), round=n=>Math.ceil(n/60000)*60000;
+ const stamp=n=>n?date(new Date(n)).slice(5).replace('-','/')+' '+time(new Date(n)):'待同步';
+ function future(days,clock,now=Date.now()){
+   if(!Number.isInteger(days)||days<1||days>127||!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))throw Error('请选择星期和时间');
+   const [h,m]=clock.split(':').map(Number);
+   for(let i=0;i<15;i++){
+     const x=new Date(now);x.setDate(x.getDate()+i);x.setHours(h,m,0,0);
+     if((bit(x)&days)&&+x>now&&time(x)===clock)return +x;
+   }
+   throw Error('当前时区没有可用的执行时间');
+ }
+ function frequency(mask){
+   if(!mask)return '仅一次';
+   if(mask===127)return '每天';
+   if(mask===31)return '工作日';
+   return '每周'+[...'一二三四五六日'].filter((_,i)=>mask&(1<<i)).join('、');
+ }
+ function clocks(t){
+   return t.days&&t.times?t.times.split(','):[time(new Date(t.due))];
+ }
+ function next(t,now=Date.now()){
+   if(!t.days)return t.due;
+   return Math.min(...(t.times?t.times.split(','):[t.clock]).map(c=>future(t.days,c,now)));
+ }
+ function overlap(a,b){
+   if(a.archived||b.archived||a.paused||b.paused||!a.due||!b.due)return false;
+   const x=new Date(a.due),y=new Date(b.due);
+   if(!a.days&&!b.days)return round(a.due)===round(b.due);
+   return clocks(a).some(c=>clocks(b).includes(c))&&!!((a.days||bit(x))&(b.days||bit(y)));
+ }
+ function delay(n){
+    if(!/^\d+$/.test(String(n))||+n>1440)throw Error('延迟应为 0 到 1440 的整数');
+    return +n;
+ }
+ function suggest(a,now=Date.now()){
+    const k=(a.week?.left===0||(!a.five&&a.week))?'week':'five';
+    const n=a.delays?.[k]??5;
+    const due=round((a[k]?.reset||0)+n*60000);
+    return due>now&&a[k]?.reset>now?{kind:k,due,delay:n}:{kind:'custom',due:round(now+300000)};
+ }
+ function prepare(a,f,now=Date.now()){
+   const t={...f,days:f.days||0};
+   if(t.days){t.kind='custom';t.due=next(t,now)}
+   else if(t.kind==='custom'){
+     const d=new Date(t.date+'T'+t.clock+':00');
+     if(isNaN(d)||time(d)!==t.clock||date(d)!==t.date) throw Error('日期或时间无效');
+     t.due=+d;
+   }else{
+     t.delay=delay(t.delay);
+     const reset=t.kind==='both'?Math.max(a.five?.reset||0,a.week?.reset||0):a[t.kind]?.reset;
+     if(!reset||reset<=now)throw Error('请先同步当前账号的重置时间');
+     t.due=round(reset+t.delay*60000);
+   }
+   if(t.due<=now)throw Error('请选择未来时间');
+   if(a.tasks.some(x=>x.id!==t.id&&overlap(x,t)))throw Error('此账号该时段已有计划，请编辑原任务');
+   return t;
+ }
+ function archive(a,t,result,now=Date.now()){
+    if(t.days||t.archived)return;
+    t.archived=true;
+    a.logs.unshift({id:t.id,title:t.title,account:a.email||a.name,due:t.due,actual:0,checked:now,result,model:t.model||'GPT-6 Luna',source:t.source});
+    a.logs=a.logs.slice(0,300);
+ }
+ function cleanup(a,now=Date.now()){
+    const {mode,count}=a.clean||{mode:'days',count:3};
+    if(mode==='off'||!Number.isInteger(count)||count<1)return [];
+    const items=a.tasks.filter(t=>t.source==='cloud'&&!t.days&&t.archived&&t.owned===a.id&&t.verdict==='completed'&&!t.removed&&t.completed>0&&t.completed<=now&&/^SQ-[A-F0-9]{10}$/.test(t.tag));
+    items.sort((x,y)=>y.completed-x.completed||y.due-x.due);
+    return mode==='keep'?items.slice(count):items.filter(t=>now-t.completed>=count*86400000);
+ }
+ function remaining(n){
+   if(!n)return '—';
+   if(n<=Date.now())return '等待刷新';
+   const s=Math.floor((n-Date.now())/1000),d=Math.floor(s/86400);
+   return (d?d+' 天 ':'')+pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+ }
+ return {date,time,stamp,round,future,next,frequency,overlap,delay,suggest,prepare,archive,cleanup,remaining};
+})();
+if(typeof module!=='undefined')module.exports=Quota;

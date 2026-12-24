@@ -1,0 +1,12 @@
+<resources>
+<string name="app_name">Codex 额度调度器</string>
+<style name="Theme.Quota.Base" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:fontFamily">sans</item>
+<item name="android:colorAccent">#245BE7</item>
+<item name="android:windowLightStatusBar">true</item>
+<item name="android:windowBackground">#F3F6FB</item>
+<item name="android:statusBarColor">#F3F6FB</item>
+<item name="android:navigationBarColor">#182942</item>
+</style>
+<style name="Theme.Quota" parent="Theme.Quota.Base"/>
+</resources>

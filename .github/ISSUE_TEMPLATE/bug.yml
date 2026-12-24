@@ -1,0 +1,28 @@
+name: 问题反馈 / Bug report
+description: 报告异常行为或兼容性问题 / Report a problem
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里是公开页面。请隐藏个人信息，勿上传登录资料、原始日志或真实会话。
+        This is public. Redact personal information and do not upload credentials, raw logs or chats.
+  - type: input
+    id: platform
+    attributes:
+      label: 软件版本与系统 / Version and platform
+      placeholder: v1.9.0 · Windows 11 / Android 16 · WebView version
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期和实际结果 / Expected and actual behavior
+    validations:
+      required: true
