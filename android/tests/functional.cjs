@@ -134,6 +134,14 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
    a.tasks=[{id:'fixture',title:'Example',source:'cloud',tag:'SQ-ABCDEF1234',confirmed:true,sent:true,
      due:new Date(new Date(Date.now()+86400000).setHours(12,30,0,0)).getTime(),days:0,kind:'custom'}];go('tasks');
  });
+ for(const dark of [false,true]){
+   await page.evaluate(d=>document.body.classList.toggle('dark',d),dark);
+   const borders=await page.locator('[data-op=del]').first().evaluate(el=>{
+     const style=getComputedStyle(el);
+     return [style.borderWidth,style.borderStyle,style.borderColor!==style.backgroundColor,el.closest('.task').scrollWidth<=el.closest('.task').clientWidth];
+   });
+   assert.deepEqual(borders,['1px','solid',true,true]);
+ }
  await tap('编辑');await page.fill('#clock','07:23');await tap('保存并自动检验');
  assert.deepEqual(await page.evaluate(()=>{
    const r=calls[0],t=a.tasks[0];portalResult({...r,code:'wrong'});
