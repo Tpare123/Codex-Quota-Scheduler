@@ -115,13 +115,14 @@ partial class MainWin : Window
         string detail=Identity(a)+"\n"+c.Title+"   "+c.Schedule();
         if(!c.CanSubmit())
         {
+            bool sync=c.Confirmed&&c.Tagged&&!c.SubmissionPending;
             var panel=V(Txt("删除这条任务？",18,Ink,true),Pad(Txt(detail,13,Ink),0,12),
-                Pad(Txt("仅删除本机记录后，官网已安排的任务仍会执行。如需取消，请先在官网删除该任务。",13,Muted),0,12));
+                Pad(Txt(sync?"确认后将自动删除官网任务，核验成功后移除本机记录。仅删除本机记录会保留官网排期。":"任务尚未核实，请先检验。仅删除本机记录不会取消官网排期。",13,Muted),0,12));
             var window=Dialog("删除任务",panel,490);
             var cancel=Btn("取消",window.Close);
             cancel.IsCancel=true;
-            var manage=Btn("管理官网任务",()=>{window.Close();OpenCloud(a,c,true);},Soft,Blue);
-            var remove=Btn("仅删除本机记录",()=>{window.DialogResult=true;},"#FFF0EF",Red);
+            var manage=sync?Btn("删除云端及本机",()=>{window.Close();ChangeCloud(a,c,true);},"#FFF0EF",Red):Btn("管理官网任务",()=>{window.Close();OpenCloud(a,c,true);},Soft,Blue);
+            var remove=Btn("仅删除本机记录",()=>{window.DialogResult=true;},Soft,Blue);
             panel.Children.Add(Pad(H(cancel,Pad(manage,7),Pad(remove,7)),0,18));
             if(window.ShowDialog()!=true)return;
         }
@@ -173,7 +174,7 @@ partial class MainWin : Window
             tools.Children.Add(TaskButton("登记结果",()=>ReportCloud(a,c)));
         if(!c.CanSubmit() || login || c.Next()<=U.Now)
             tools.Children.Add(TaskButton(login?"登录账号":"官网管理",()=>OpenCloud(a,c,true)));
-        tools.Children.Add(TaskButton(submitting.Contains(c)?"创建中…":busy?"检验中…":"自动检验",()=>VerifyCloud(a,c),Blue,Soft));
+        tools.Children.Add(TaskButton(submitting.Contains(c)?"同步中…":busy?"检验中…":"自动检验",()=>VerifyCloud(a,c),Blue,Soft));
         if(!c.SubmissionPending)tools.Children.Add(TaskButton("编辑",()=>OpenEditor(a,c)));
         tools.Children.Add(TaskButton("删除",()=>DeleteTask(a,c),Red));
         tools.IsEnabled=!busy && cleaning!=a;

@@ -35,12 +35,12 @@
 
 ## 下载与安装
 
-| 平台 | 正式版 v1.9.1 | 使用条件 |
+| 平台 | 正式版 v1.10.0 | 使用条件 |
 | --- | --- | --- |
-| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
+| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
 
 ### 用手机独立安排云端任务
 
@@ -85,7 +85,15 @@
 
 Windows 对本机已知的同账号、同一分钟云端激活，会跳过重复的本机定时轻量请求。多设备离线操作或在官网手动建任务时，无法保证全局去重。建议选一台设备管理同一条计划。
 
-完成的单次任务归入「执行记录」，重复计划保留在列表中。自动清理按账号设置，默认清理确认归本应用创建且已完成满三天的单次云端任务，也可只保留最近若干条或关闭。手机清理需应用打开且登录有效。**删除本地记录或卸载应用不会取消官网任务**，改期或取消后请核对官网。
+完成的单次任务归入「执行记录」，重复计划保留在列表中。自动清理按账号设置，默认清理确认归本应用创建且已完成满三天的单次云端任务，也可只保留最近若干条或关闭。手机清理需应用打开且登录有效。
+
+### 如何修改或取消已创建的云端任务？
+
+Windows 和 Android 都可以在任务卡片上操作。保持原账号登录，操作期间让应用保持运行。
+
+- **改时间或重复规则**　点「编辑」→「保存并自动检验」。应用在后台修改原任务，再重新读取官网排期。自定义名称仅在本机显示。
+- **取消任务**　点「删除」→「删除云端及本机」。应用确认官网已找不到对应编号后才移除本机记录。选择「仅删除本机记录」或卸载应用会保留官网任务。
+- 如果账号不符、编号重复、原排期不符或网页发生变化，应用会保留本机记录。网络中断后先点「自动检验」或「检验」，不要另建一条计划。
 
 ### 如何更新？在哪些设备上测过？
 

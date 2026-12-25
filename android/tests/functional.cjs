@@ -86,7 +86,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.10.0'},'发现 Android 新版',true],[{version:'1.9.1'},'当前已是最新版本',false],[{version:'1.9.1-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.11.0'},'发现 Android 新版',true],[{version:'1.10.0'},'当前已是最新版本',false],[{version:'1.10.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -124,6 +124,34 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
     x.tasks.pop();return [noReceipt,owned,changed]
  }),[true,true,true]);
  console.log('PASS PC masks, multiple clocks, smart mode, positive receipt required, changed time detection');
+ await page.addInitScript(()=>{
+   window.calls=[];
+   window.Device={load:()=>localStorage.quota,save:s=>{localStorage.quota=s;return true},portal:s=>calls.push(JSON.parse(s)),exact:()=>false};
+ });
+ await page.reload();
+ await page.evaluate(()=>{
+   for(const x of state.accounts)x.tasks=[];
+   a.tasks=[{id:'fixture',title:'Example',source:'cloud',tag:'SQ-ABCDEF1234',confirmed:true,sent:true,
+     due:new Date(new Date(Date.now()+86400000).setHours(12,30,0,0)).getTime(),days:0,kind:'custom'}];go('tasks');
+ });
+ await tap('编辑');await page.fill('#clock','07:23');await tap('保存并自动检验');
+ assert.deepEqual(await page.evaluate(()=>{
+   const r=calls[0],t=a.tasks[0];portalResult({...r,code:'wrong'});
+   return [calls.length,r.background,r.mode,r.tag,r.priorDue*1000===t.priorDue,r.due*1000===t.due,t.changed];
+ }),[1,true,'edit','SQ-ABCDEF1234',true,true,true]);
+ await tap('编辑');await tap('保存并自动检验');
+ assert.equal(await page.evaluate(()=>{
+   portalResult({...calls[1],code:'found'});return !a.tasks[0].priorDue&&!a.tasks[0].changed;
+ }),true);
+ await tap('删除');await tap('取消');
+ assert.equal(await page.evaluate(()=>calls.length),2);
+ for(const code of ['deleteUnknown','deleted']){
+   await tap('删除');await tap('删除云端及本机');
+   assert.deepEqual(await page.evaluate(code=>{
+     const r=calls[calls.length-1];portalResult({...r,code});return [r.mode,r.background,a.tasks.length];
+   },code),['delete',true,code==='deleted'?0:1]);
+ }
+ console.log('PASS Android background edit, wrong login, retry, cancel, deletion only on verified receipt');
  let views=0;
  for(const [w,h] of [[320,568],[360,740],[393,852],[412,915],[568,320],[844,390],[600,900],[768,1024],[1024,768]]){
    await page.setViewportSize({width:w,height:h});

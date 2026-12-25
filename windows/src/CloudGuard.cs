@@ -115,6 +115,20 @@ namespace ShiQi
                 return true;
             }
         }
+        public static void UpdateClaim(Profile a,CloudTask c,bool delete)
+        {
+            if(!HasClaim(a,c))return;
+            var dir=Folder(a);
+            using(new FileStream(Path.Combine(dir,"gate"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None)){
+                var file=Path.Combine(dir,c.Tag()+".json");
+                var entry=U.Json().Deserialize<Claim>(File.ReadAllText(file));
+                if(entry.Tag!=c.Tag())throw new Rule("任务编号不一致");
+                if(delete){File.Delete(file);return;}
+                entry.Due=c.Due;entry.Days=c.RepeatDays;
+                File.WriteAllText(file+".tmp",U.Json().Serialize(entry),new UTF8Encoding(false));
+                File.Replace(file+".tmp",file,null);
+            }
+        }
         // Called only when JS explicitly reports that it never clicked Create.
         public static void NotSent(Config cfg,Profile a,CloudTask c)
         {

@@ -216,7 +216,8 @@
   }
   // Only the host can authorize one submission in the managed creation dialog.
   const managed=embedded&&typeof SHIQI_COMMIT==="boolean"&&SHIQI_COMMIT;
-  const submitLabel=/^(创建|创建任务|Create|Create task|Schedule|Erstellen|Aufgabe erstellen|Créer|Créer la tâche)$/i;
+  const editing=managed && typeof SHIQI_EDIT==="function";
+  const submitLabel=editing?/^(保存|保存修改|保存更改|更新|更新任务|Save|Save changes|Update|Update task)$/i:/^(创建|创建任务|Create|Create task|Schedule|Erstellen|Aufgabe erstellen|Créer|Créer la tâche)$/i;
   let protectedForm=null,approved=null,consumed=false,submitting=false;
   const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
   if(managed){
@@ -244,15 +245,18 @@
     if(!embedded && !event.isTrusted)return;
     fill.disabled=true;
     try{
-      if(duplicate() || (embedded && typeof SHIQI_TAG==="string" && SHIQI_TAG && document.querySelector("main")?.innerText.includes(SHIQI_TAG)))throw Error("官网已有相同编号");
+      if(!editing && (duplicate() || (embedded && typeof SHIQI_TAG==="string" && SHIQI_TAG && document.querySelector("main")?.innerText.includes(SHIQI_TAG))))throw Error("官网已有相同编号");
       if(when<=Date.now())throw Error("时间已过");
-      if(modal())throw Error("已有表单，请先核对或关闭");
+      if(!editing && modal())throw Error("已有表单，请先核对或关闭");
       status.textContent="正在填写，尚未提交…";
-      await click(()=>choose(document.querySelector("main")||document,btn,/^(添加|添加任务|新建任务|创建任务|新建定时任务|新建|Add|New task|Add task|Create task|New scheduled task|Hinzufügen|Neue Aufgabe|Ajouter|Nouvelle tâche)$/i),"新建任务入口");
+      if(!editing)await click(()=>choose(document.querySelector("main")||document,btn,/^(添加|添加任务|新建任务|创建任务|新建定时任务|新建|Add|New task|Add task|Create task|New scheduled task|Hinzufügen|Neue Aufgabe|Ajouter|Nouvelle tâche)$/i),"新建任务入口");
       const d=await wait(modal,"任务表单");
       protectedForm=d;
       const editor=await wait(()=>many(d,'[contenteditable="true"],textarea')[0],"说明框");
-      input(editor,prompt);await pause(180);
+      if(editing){
+        if(!SHIQI_EDIT(d,editor))throw Error("原任务不匹配");
+      }else input(editor,prompt);
+      await pause(180);
       const repeat=many(d,'[role="switch"]')[0];
       if(!repeat)throw Error("重复执行选项");
       const validRule=await selectRule(d,repeat);
@@ -302,10 +306,10 @@
           };
           await pause(350);
           const target=eligible();
-          if(!target)throw Error("时间、时区、模型或创建按钮无法唯一确认");
+          if(!target)throw Error("时间、时区、模型或提交按钮无法唯一确认");
           shell.sqCommit=()=>{
             shell.sqCommit=null;
-            if(consumed||duplicate()||eligible()!==target)return false;
+            if(consumed||(editing?!SHIQI_EDIT(d,editor):duplicate())||eligible()!==target)return false;
             committing=true;approved=target;
             try{target.click();return consumed;}finally{committing=false;approved=null;shell.dataset.sent=String(consumed);}
           };

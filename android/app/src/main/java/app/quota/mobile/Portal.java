@@ -22,8 +22,9 @@ final class Portal {
     WebView page,audit;
     boolean closed,committed,loading,retried,makingForm,usageReloaded;
     int generation;
-    String verify,create,clean,usage,notice;
-    boolean background(){return "sync".equals(mode)&&req.optBoolean("background");}
+    String verify,create,clean,usage,notice,mutation;
+    boolean changing(){return mode.equals("edit")||mode.equals("delete");}
+    boolean background(){return changing()||"sync".equals(mode)&&req.optBoolean("background");}
     Portal(MainActivity a,JSONObject j){
         app=a;req=j;mode=j.optString("mode");email=j.optString("email");profile="q_"+j.optString("account");tag=j.optString("tag");
     }
@@ -71,7 +72,7 @@ final class Portal {
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)){
             finish("error","当前 WebView 无法隔离账号，请更新 Android System WebView。");return;
         }
-        verify=app.script("verify.js").trim();create=app.script("scheduled.js");clean=app.script("cleanup.js").trim();usage=app.script("usage.js");notice=app.script("app-prompt.js");
+        mutation=app.script("mutate.js").trim();verify=app.script("verify.js").trim();create=app.script("scheduled.js");clean=app.script("cleanup.js").trim();usage=app.script("usage.js");notice=app.script("app-prompt.js");
         host=new LinearLayout(app);host.setOrientation(LinearLayout.VERTICAL);host.setBackgroundColor(Color.WHITE);
         LinearLayout bar=new LinearLayout(app);bar.setGravity(Gravity.CENTER_VERTICAL);
         label=new TextView(app);label.setTextColor(Color.rgb(21,49,88));label.setPadding(24,12,12,12);
@@ -172,13 +173,14 @@ final class Portal {
     }
     JSONObject args(String action){
         JSONObject o=new JSONObject();
-        try{o.put("action",action).put("tag",tag).put("tagRequired",true).put("days",req.optInt("days")).put("due",req.optLong("due"));}catch(Exception ignored){}
+        try{o.put("action",action).put("tag",tag).put("tagRequired",true).put("days",req.optInt("days")).put("due",req.optLong("due"))
+            .put("mode",mode).put("priorDue",req.optLong("priorDue")).put("priorDays",req.optInt("priorDays"));}catch(Exception ignored){}
         return o;
     }
     void probe(int n,String last,int count){
         if(n==0){finish("timeout","");return;}
         boolean making=mode.equals("create")&&!committed;
-        js(page,probeScript(making?"preflight":mode.equals("manage")?"locate":"check"),v->{
+        js(page,probeScript(making||mode.equals("delete")?"preflight":mode.equals("manage")?"locate":"check"),v->{
             String result=String.valueOf(v);
             if(at(page,LIST))js(page,"!!window.__quotaNoticeDismissed",dismissed->{
                 if(Boolean.TRUE.equals(dismissed)&&!makingForm)status("已关闭打开应用提示，正在核验…");
@@ -192,6 +194,15 @@ final class Portal {
             int same=result.equals(last)?count+1:1;
             if(!at(page,LIST)||(!"unknown".equals(result)&&same<(clear?4:2))||result.equals("loading")||result.equals("outside")||result.equals("null")){
                 later(520,()->probe(n-1,result,same));return;
+            }
+            if(changing()&&!committed){
+                if(mode.equals("edit")&&Arrays.asList("found","paused").contains(result)){
+                    recheck(()->finish(result,""));return;
+                }
+                generation++;makingForm=true;change();return;
+            }
+            if(mode.equals("delete")){
+                recheck(()->finish(clear?"deleted":"deleteUnknown",""));return;
             }
             if(making&&clear){fill();return;}
             if(mode.equals("clean")){
@@ -209,6 +220,31 @@ final class Portal {
             String code=String.valueOf(v);
             if(Arrays.asList("found","rule","paused").contains(code)){recheck(()->finish(code,""));return;}
             later(400,()->week(code.equals("opening")?"inspectWeek":code.equals("reading")?"readWeek":action,n-1));
+        });
+    }
+    void change(){
+        String form="SHIQI_EDIT=>{const SHIQI_DESKTOP_TASK="+req.optLong("due")+",SHIQI_REPEAT="+req.optInt("days")+
+            ",SHIQI_TAG="+JSONObject.quote(tag)+",SHIQI_COMMIT=true;\n"+create+"\n}";
+        js(page,mutation+"("+args("change")+","+verify+","+form+")",r->{
+            if(!"started".equals(r)){finish(r instanceof String?(String)r:"blocked","");return;}
+            later(350,()->changeReady(100));
+        });
+    }
+    void changeReady(int n){
+        if(n==0||!at(page,LIST)){finish("timeout","未能确认原任务，已停止");return;}
+        js(page,"window.sqChange?.status",state->{
+            if("preparing".equals(state)){later(350,()->changeReady(n-1));return;}
+            if(!"ready".equals(state)){finish("blocked","");return;}
+            recheck(()->{
+                if(committed||!at(page,LIST)||mode.equals("edit")&&req.optLong("due")<=System.currentTimeMillis()/1000){
+                    finish("blocked","");return;
+                }
+                committed=true;
+                js(page,"window.sqChange?.commit?.()===true",ok->{
+                    if(!Boolean.TRUE.equals(ok)){finish("blocked","");return;}
+                    later(4200,this::readBack);
+                });
+            });
         });
     }
     void fill(){

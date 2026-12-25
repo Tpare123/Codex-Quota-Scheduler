@@ -56,7 +56,7 @@ const Quota=(()=>{
      t.due=round(reset+t.delay*60000);
    }
    if(t.due<=now)throw Error('请选择未来时间');
-   if(a.tasks.some(x=>x.id!==t.id&&overlap(x,t)))throw Error('此账号该时段已有计划，请编辑原任务');
+   if(a.tasks.some(x=>x.id!==t.id&&(overlap(x,t)||x.priorDue&&overlap({due:x.priorDue,days:x.priorDays},t))))throw Error('此账号该时段已有计划，请编辑原任务');
    return t;
  }
  function archive(a,t,result,now=Date.now()){

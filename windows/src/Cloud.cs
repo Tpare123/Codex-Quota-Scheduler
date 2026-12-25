@@ -112,7 +112,7 @@ partial class MainWin : Window
                 long upcoming=CloudTask.NextTime(days(),fields.Value,U.Now);
                 nextText.Text=upcoming==0?"暂无可用时间":"下次  "+U.Local(upcoming).ToString("M月d日 ddd  HH:mm",Chinese);
                 note.Text=CloudTask.Frequency(days())+" "+fields.Value.ToString("HH:mm")+
-                    (registered?"   ·   保存后请在官网同步重复规则。":"   ·   持续重复，直到在 ChatGPT 中暂停或删除。");
+                    (registered?"   ·   将自动核对官网重复规则。":"   ·   持续重复，直到在 ChatGPT 中暂停或删除。");
                 return;
             }
             bool manual=kind.SelectedIndex==0;
@@ -124,7 +124,7 @@ partial class MainWin : Window
             {
                 suggested.Content=suggestion.Due>0?(suggestion.Kind==3?"周重置":"5 小时重置")+"后 "+suggestion.Delay+" 分钟  ·  "+
                     U.Local(MinuteCeiling(suggestion.Due)).ToString("MM/dd HH:mm"):"从现在起 5 分钟后";
-                note.Text=registered?"原时间  "+U.Stamp(editing.Due)+"   ·   改期后需在官网保存，关闭窗口会重新检验。":editing!=null?(editing.Due<=U.Now?"原草稿已过期，已预填新的建议时间。请核对后再创建。":"仅修改当前草稿，保存后保留在此账号下。"):"点击日期或时间选择，支持鼠标滚轮和键盘。";
+                note.Text=registered?"原时间  "+U.Stamp(editing.Due)+"   ·   自动同步后会重新核对官网时间。":editing!=null?(editing.Due<=U.Now?"原草稿已过期，已预填新的建议时间。请核对后再创建。":"仅修改当前草稿，保存后保留在此账号下。"):"点击日期或时间选择，支持鼠标滚轮和键盘。";
                 return;
             }
             int mins;
@@ -200,7 +200,8 @@ partial class MainWin : Window
             e.Save();
             Go(1);
             if(registered){
-                if(open) OpenCloud(owner,editing,true);
+                if(open && editing.PriorDue>0) ChangeCloud(owner,editing,false);
+                else if(open) Toast("已保存，官网排期未改变。");
                 else Toast("已保存本机修改，官网时间尚未同步。");
             }
             else if(open) OpenCloud(owner,editing??owner.Cloud.Last());
@@ -248,11 +249,11 @@ partial class MainWin : Window
             Field("重复",frequencies),weekly,triggers,
             Field("计划时间  ·  本机时区",timeArea),
             Pad(note,0,4),error,
-            Pad(registered?H(Primary("保存并打开官网修改",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
+            Pad(registered?H(Primary("保存并自动检验",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
                 H(Primary("创建并自动检验",()=>save(true)),Pad(Btn(editing==null?"保存草稿":"保存修改",()=>save(false)),8),Pad(copy,8)),0,16))));
         if(registered)
         {
-            Add(Box(Txt("请在官网编辑原任务并保存。只改本机不会修改官网时间，也不会再建一条任务。",13,Muted)));
+            Add(Box(Txt("只修改匹配的原任务。若账号或原排期不符，将停止操作。仅保存本机修改不会同步到官网。",13,Muted)));
             return;
         }
         Add(Box(V(Txt("首次使用需分别登录 ChatGPT",15,Ink,true),

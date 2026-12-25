@@ -35,12 +35,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.9.1 | Requirements |
+| Platform | Stable v1.10.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/CodexQuotaScheduler-1.9.1-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.9.1/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 ### Schedule a cloud warmup on Android
 
@@ -85,7 +85,15 @@ If the scheduler is running but the desktop app is absent before the first sessi
 
 Windows skips a scheduled local warmup if it already knows of a matching cloud activation in the same minute for that account. Devices working offline and tasks created outside the app can still overlap. Manage each schedule from one device where possible.
 
-Completed one-time tasks move to 执行记录 (history). Recurring plans remain listed. Per-account cleanup defaults to removing eligible one-time tasks three days after confirmed completion. It requires evidence that this app created the task. You can keep the latest N entries or turn cleanup off. Android cleanup requires the app to be open and signed in. **Removing a local entry or uninstalling won't cancel a remote task.** Check ChatGPT after edits or cancellations.
+Completed one-time tasks move to 执行记录 (history). Recurring plans remain listed. Per-account cleanup defaults to removing eligible one-time tasks three days after confirmed completion. It requires evidence that this app created the task. You can keep the latest N entries or turn cleanup off. Android cleanup requires the app to be open and signed in.
+
+### How do I edit or cancel a cloud schedule?
+
+Stay signed in to the original account and keep the app running. The controls work the same way on Windows and Android.
+
+- **Reschedule** with 编辑 → 保存并自动检验. The app updates the original task in the background and reads back the new schedule. Custom display names stay local.
+- **Cancel** with 删除 → 删除云端及本机. The local entry is removed only after a fresh check no longer finds the ID on ChatGPT. 仅删除本机记录 and uninstalling leave the remote task in place.
+- A different account, duplicate ID, changed schedule or unsupported page layout stops the operation. If the network drops, check the original task before trying again.
 
 ### How do I check for updates? What has been tested?
 

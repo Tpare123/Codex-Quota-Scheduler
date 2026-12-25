@@ -24,6 +24,7 @@ $refs+=@("/r:$web\Microsoft.Web.WebView2.Core.dll","/r:$web\Microsoft.Web.WebVie
 $opts+='/resource:extension\scheduled.js,schedule.js'
 $opts+='/resource:extension\verify.js,verify.js'
 $opts+='/resource:extension\cleanup.js,cleanup.js'
+$opts+='/resource:extension\mutate.js,mutate.js'
 & "$fw\csc.exe" @opts @refs src\*.cs
 if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
 if($PhoneTests){& .\work\TestHost.exe --checks;exit $LASTEXITCODE}

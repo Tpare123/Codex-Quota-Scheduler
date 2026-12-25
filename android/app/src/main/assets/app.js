@@ -80,7 +80,7 @@ function prefs(){
  title('调度')+card((a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.9.1',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.10.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -125,7 +125,7 @@ function drawEditor(){
  actions(...[-5,5,30].map(n=>btn((n>0?'+':'')+n+' 分钟','bump','',n))))+
  '<div class="hint" id="expected"></div>'+
  (f.job?'<p class="sub">续跑允许在原工程写入。电脑 Codex 未运行时仅轻量激活，保留队列。</p>':'<p class="sub">GPT-6 Luna · 轻度 · 仅回复数字 1，仍可能消耗额度。</p>')+
- '<div class="foot">'+actions(cloud?btn(f.t?'保存修改':'保存草稿','draft'):'',btn(cloud?(f.t?.confirmed?'保存并前往官网':'创建并自动检验'):'保存并启用','create','primary'))+'</div>'+
+ '<div class="foot">'+actions(cloud?btn(f.t?.confirmed?'仅保存本机修改':f.t?'保存修改':'保存草稿','draft'):'',btn(cloud?(f.t?.confirmed?'保存并自动检验':'创建并自动检验'):'保存并启用','create','primary'))+'</div>'+
  (cloud?btn('复制创建指令','copy','text wide'):''));
  preview();
 }
@@ -152,14 +152,20 @@ function persist(open){
  t.tag=original?.tag||'SQ-'+t.id.slice(0,10).toUpperCase();
  if(original?.confirmed){
    t.confirmed=true;t.sent=original.sent;
-   if(original.due===t.due&&original.days===t.days){
+   const priorDue=original.priorDue||original.due,priorDays=original.priorDays??original.days;
+   if(priorDue===t.due&&priorDays===t.days&&!original.priorDue){
      for(const k of ['owned','submittedDue','checked','paused','message','changed'])t[k]=original[k];
-   }else{t.changed=true;t.message='仅修改了本机记录，请在官网同步修改并核验'}
+   }else{
+     t.priorDue=priorDue;t.priorDays=priorDays;t.changed=true;
+     t.originalOwner=original.originalOwner||original.owned;
+     t.message='排期待同步，原计划仍可能执行';
+   }
  }
  if(original)x.tasks[x.tasks.indexOf(original)]=t;else x.tasks.push(t);
  if(t.kind!=='custom')x.delays[t.kind]=t.delay;
  save();go('tasks');
- if(open)portal(x,t.confirmed?'manage':'create',t);
+ if(t.confirmed&&!t.priorDue)return toast('已保存，官网排期未改变');
+ if(open)portal(x,t.confirmed?'edit':'create',t);
  else toast(t.confirmed?'已保存本地修改，请同步官网':'已保存草稿');
 }
 function add(email,name,id=uid()){
@@ -198,18 +204,23 @@ function portal(x,mode,t,background=false){
    if(t.confirmed||t.pending||t.sent||t.removed)throw Error('此任务已提交或待核验，请勿重复创建');
    if(!t.days&&t.due<=Date.now())throw Error('时间已过，请编辑计划');
  }
- const due=t?next(t):0;
+ const changing=mode==='delete'||mode==='edit';
+ if(changing&&(!t?.confirmed||t.pending||t.archived||t.source!=='cloud'||!t.tag))throw Error('请先核验原任务');
+ const priorDays=t?.priorDays??t?.days,old=t?.priorDue||t?.due;
+ const priorDue=t?Q.next({due:old,days:priorDays,clock:Q.time(new Date(old))}):0;
+ const due=mode==='delete'?priorDue:t?next(t):0;
+ if(changing)background=true;
  busy=true;
  if(t){t.requested=due;save()}
- if(background){document.body.classList.add('syncing');toast('正在同步额度…')}
- native.portal(JSON.stringify({background,account:x.id,email:x.email,mode,tag:t?.tag,days:t?.days,due:due/1000,id:t?.id}));
+ if(background){document.body.classList.add('syncing');toast(changing?'正在同步并核验官网任务…':'正在同步额度…')}
+ native.portal(JSON.stringify({background,account:x.id,email:x.email,mode,tag:t?.tag,priorDue:priorDue/1000,priorDays,days:mode==='delete'?priorDays:t?.days,due:due/1000,id:t?.id}));
 }
 window.reserve=(accountId,taskId,due)=>{
  const x=account(accountId),t=x?.tasks.find(t=>t.id===taskId);
  if(!busy||!t||t.sent||t.pending||t.confirmed||t.requested!==due*1000||next(t)!==due*1000)return false;
  t.sent=true;t.pending=true;t.message='已锁定提交，请等待官网核验';save();return true;
 };
-const verdicts={tag:'编号匹配，时间未确认',unreadable:'任务内容不可读，暂停提交',failed:'官网报告执行失败',repeat:'官网显示为重复计划',past:'官网完成日期与计划不符',pausedNoTime:'官网已暂停，时间未确认',empty:'官网暂无任务',absent:'官网未找到任务',unknown:'官网未找到匹配项',network:'连接失败，请检查网络',partial:'重复规则尚未核实',ambiguous:'发现多条同编号任务',wrong:'登录账号不一致',collision:'同一时段存在其他任务',time:'计划时间不符',rule:'重复规则不符',paused:'任务已暂停',content:'任务说明已变更',found:'已核对官网时间',completed:'官网已完成',login:'请在官网登录',timeout:'官网响应超时',cancel:'已关闭官网',cleaned:'已清理官网记录'};
+const verdicts={blocked:'无法确认原任务或表单，已停止',deleteUnknown:'未能确认删除，已保留本机记录',tag:'编号匹配，时间未确认',unreadable:'任务内容不可读，暂停提交',failed:'官网报告执行失败',repeat:'官网显示为重复计划',past:'官网完成日期与计划不符',pausedNoTime:'官网已暂停，时间未确认',empty:'官网暂无任务',absent:'官网未找到任务',unknown:'官网未找到匹配项',network:'连接失败，请检查网络',partial:'重复规则尚未核实',ambiguous:'发现多条同编号任务',wrong:'登录账号不一致',collision:'同一时段存在其他任务',time:'计划时间不符',rule:'重复规则不符',paused:'任务已暂停',content:'任务说明已变更',found:'已核对官网时间',completed:'官网已完成',login:'请在官网登录',timeout:'官网响应超时',cancel:'已关闭官网',cleaned:'已清理官网记录'};
 let jobs=[];
 function advance(){if(!busy&&jobs.length){let [x,m,t]=jobs.shift();if(state.accounts.includes(x)&&x.tasks.includes(t))portal(x,m,t);else advance()}}
 window.portalResult=r=>{
@@ -217,6 +228,15 @@ window.portalResult=r=>{
  const x=account(r.account);if(!x)return;
  const t=x.tasks.find(t=>t.id===r.id);
  let msg=r.message||verdicts[r.code]||'尚未核实，请稍后重试';
+ if(r.mode==='delete'||r.mode==='edit'){
+   if(!t||t.tag!==r.tag||!t.confirmed||t.requested!==r.due*1000)return toast('任务已变化，请重新检验');
+   if(r.mode==='delete'){
+     if(r.code==='deleted'){x.tasks=x.tasks.filter(v=>v!==t);msg='已核验官网删除结果，已移除本机记录'}
+     else{t.checked=Date.now();t.message=msg+' · 已保留本机记录'}
+     save();render();toast(msg);return;
+   }
+   if(!['found','paused'].includes(r.code)){t.message=msg+' · 改期未核实';save();render();toast(t.message);return}
+ }
  if(r.mode==='sync'&&r.code!=='cancel')x.syncError=r.code==='usage'?(!r.five||!r.week?'官网只返回了一项额度，未显示的额度暂时无法确认。':''):msg+(x.at?'。上方时间与余额为上次同步结果。':'');
  if(r.code==='usage'){
    for(const k of ['five','week'])x[k]=r[k]||null;
@@ -232,6 +252,8 @@ window.portalResult=r=>{
      t.pending=false;t.confirmed=true;Q.archive(x,t,'官网已完成 · 未提供实际执行时间');msg='已归入执行记录';
    }
    if(['found','paused'].includes(r.code)){
+     if(t.priorDue&&t.originalOwner===x.id&&!t.days)t.submittedDue=t.due;
+     delete t.priorDue;delete t.priorDays;delete t.originalOwner;
      t.pending=false;t.confirmed=true;t.changed=false;t.paused=r.code==='paused';
      if(t.submittedDue===t.due&&!t.days)t.owned=x.id;
    }
@@ -267,7 +289,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',a,{keys})}
-const version=native?.version?.()||'1.9.1';
+const version=native?.version?.()||'1.10.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+
@@ -291,7 +313,7 @@ window.projectResult=r=>{
  $('#download').innerHTML=newer?btn('查看新版并下载 ↗','projectLink','primary','latest'):'';
 };
 function run(op,id){
- if(document.body.classList.contains('syncing')&&!pages[op]&&op!=='close')return toast('正在同步额度，请稍候');
+ if(document.body.classList.contains('syncing')&&!pages[op]&&op!=='close')return toast('正在同步，请稍候');
  const [x,t]=findTask(id),target=account(id);
  if(pages[op])return go(op);
  switch(op){
@@ -331,7 +353,12 @@ function run(op,id){
  case 'viewHistory':if(!t?.archived||t.removed||t.source!=='cloud')return;close();return portal(x,'manage',t);
  case 'manage':return portal(x,'manage',t);
  case 'toggle':return pc('toggle',x,{key:t.id});
- case 'del':return confirmAction('删除计划',t.source==='cloud'?'只移除本机记录。已提交的任务请在官网取消。':'将删除电脑上的此计划。','erase',id);
+ case 'deleteCloud':close();return portal(x,'delete',t);
+ case 'del':
+   if(t.source==='cloud'&&t.confirmed&&!t.pending&&t.tag)return sheet('删除计划',
+    '<p class="details">'+esc(mask(x)+'\n'+t.title+' · '+Q.stamp(next(t)))+'</p><p>确认后将自动删除官网任务，核验成功后移除本机记录。仅删除本机记录会保留官网排期。</p>'+
+    actions(btn('取消','close'),btn('仅删除本机记录','erase','',id),btn('删除云端及本机','deleteCloud','danger',id)));
+   return confirmAction('删除计划',t.source==='cloud'?'只移除本机记录。已提交的任务请在官网取消。':'将删除电脑上的此计划。','erase',id);
  case 'erase':if(t.source==='pc')return pc('delete',x,{key:t.id});x.tasks=x.tasks.filter(v=>v!==t);save();go(tab);break;
  case 'detail':return details(id);
  case 'privacy':state.privacy=!state.privacy;save();render();break;

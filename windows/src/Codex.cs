@@ -103,7 +103,7 @@ class Wire : IDisposable
             proc.Start();
             proc.BeginErrorReadLine();
             writer = new StreamWriter(proc.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true };
-            Call("initialize", new { clientInfo = new { name = "shiqi", title = U.Title, version = "1.9.1" } });
+            Call("initialize", new { clientInfo = new { name = "shiqi", title = U.Title, version = "1.10.0" } });
    Send(new{method="initialized",@params=new{}});
                 auth = Client.AuthVersion(home);
   }catch{

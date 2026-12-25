@@ -174,6 +174,7 @@
     const valid=legacy || (exact(el,visible) && (visible.match(marker)||[]).length<=1);
     records.push({el,text,time:matchesTime(el,text),valid,legacy});
   }
+  if(task.action==='destination' && collisions.length)return 'collision';
   const unique=records.filter(r=>!records.some(other=>other!==r && r.el.contains(other.el)));
   if(unique.length>1){
     // Never pick a winner. Only a read-only check can report a group as finished.

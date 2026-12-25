@@ -21,6 +21,10 @@ partial class MainWin
             case "completedNoTime":return "指令匹配 · 官网未列运行时刻，额度变化未知";
             case "pausedNoTime":return "官网已暂停 · 未显示计划时间";
             case "content":return "编号相同 · 指令已变化或内容不完整";
+            case "blocked":return "原任务或表单无法唯一确认，已停止";
+            case "deleteUnknown":return "未核实官网删除结果";
+            case "editUnknown":return "未核实官网修改结果";
+            case "changed":return "排期已改变，请先自动检验";
             case "collision":return "同一时段有其他激活任务 · 已阻止重复提交";
             case "unreadable":return "发现相同编号 · 无法核实任务行";
             case "reserved":return "该任务或时段已有提交记录 · 未再发送";
@@ -228,6 +232,10 @@ partial class MainWin
         catch(Exception){code="error";}
         finally{checking.Remove(task);}
         if(!cfg.Accounts.Contains(owner)||owner.Owner!=accountId||!owner.Cloud.Contains(task)||task.Due!=due||task.RepeatDays!=days)return;
+        if(task.PriorDue>0 && Matched(code)){
+            try{CloudGuard.UpdateClaim(owner,task,false);}
+            catch(Exception){code="error";}
+        }
         task.RecordCheck(code);
         if((code=="done" || code=="completedNoTime") && task.OwnedBy(owner) && task.Due<=U.Now && task.CompletedAt==0)
         {task.CompletedAt=U.Now;task.CompletionEstimated=true;}
