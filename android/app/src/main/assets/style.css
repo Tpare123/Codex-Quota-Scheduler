@@ -12,3 +12,10 @@ label{display:block;margin:15px 0 6px;font-weight:600;font-size:14px}input,selec
 @media(max-width:360px){main{padding:12px 12px 110px}.card{padding:13px}.clock{font-size:14px}.hero small{font-size:12px}.row{gap:6px}.actions button{padding:8px}.row>label{flex-basis:100%}.row.form{flex-wrap:wrap}h1{font-size:24px}}
 body.dark{--bg:#0e1727;--paper:#17243a;--line:#2b3b58;--text:#eef4ff;--muted:#aabedb;--blue:#9cbcff;--soft:#21395d;--red:#ff9fa1;--teal:#5ee3cd;color-scheme:dark}body.dark .primary,body.dark .days .on{background:#3368e8}body.dark .hero{background:linear-gradient(115deg,#18325d,#193a73)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#sheet .actions button[data-op="deleteCloud"]{
+  flex:1 0 100%;min-height:50px;margin-top:4px;
+  background:#c53139;color:#fff;font-weight:700;
+}
+#sheet [data-op="deleteCloud"] svg{width:19px;height:19px;flex:none}
+#sheet [data-op="deleteCloud"]:focus-visible{outline:3px solid var(--text);outline-offset:3px}

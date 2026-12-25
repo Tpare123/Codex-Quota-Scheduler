@@ -10,6 +10,7 @@ const icons={
  plus:'M12 4v16M4 12h16',close:'M6 6l12 12M6 18L18 6',down:'M6 9l6 6 6-6',
  refresh:'M20 10a8 8 0 0 0-14-4L3 9M3 4v5h5M4 14a8 8 0 0 0 14 4l3-3M21 20v-5h-5',
  bolt:'M14 2L4 14h7l-1 8 10-13h-7z',drag:'M4 8h16M4 12h16M4 16h16',pc:'M2 4h20v13H2zM8 21h8M12 17v4',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7M14 10v7',
  cloud:'M6 19a5 5 0 0 1-1-9 7 7 0 0 1 14-1 5 5 0 0 1 0 10z',ok:'M4 12l5 5L20 6',clock:'M12 3a9 9 0 1 0 .1 0M12 7v5l4 2'};
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -357,7 +358,7 @@ function run(op,id){
  case 'del':
    if(t.source==='cloud'&&t.confirmed&&!t.pending&&t.tag)return sheet('删除计划',
     '<p class="details">'+esc(mask(x)+'\n'+t.title+' · '+Q.stamp(next(t)))+'</p><p>确认后将自动删除官网任务，核验成功后移除本机记录。仅删除本机记录会保留官网排期。</p>'+
-    actions(btn('取消','close'),btn('仅删除本机记录','erase','',id),btn('删除云端及本机','deleteCloud','danger',id)));
+    actions(btn('取消','close'),btn('仅删除本机记录','erase','',id),btn('删除云端及本机','deleteCloud','danger',id,'trash')));
    return confirmAction('删除计划',t.source==='cloud'?'只移除本机记录。已提交的任务请在官网取消。':'将删除电脑上的此计划。','erase',id);
  case 'erase':if(t.source==='pc')return pc('delete',x,{key:t.id});x.tasks=x.tasks.filter(v=>v!==t);save();go(tab);break;
  case 'detail':return details(id);

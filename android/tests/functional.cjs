@@ -143,7 +143,16 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  assert.equal(await page.evaluate(()=>{
    portalResult({...calls[1],code:'found'});return !a.tasks[0].priorDue&&!a.tasks[0].changed;
  }),true);
- await tap('删除');await tap('取消');
+ await tap('删除');
+ for(const dark of [false,true]){
+   await page.evaluate(d=>document.body.classList.toggle('dark',d),dark);
+   const appearance=await page.locator('[data-op=deleteCloud]').evaluate(b=>{
+     const style=getComputedStyle(b);
+     return [style.backgroundColor,style.color,b.offsetWidth===b.parentNode.clientWidth,!!b.querySelector('svg')];
+   });
+   assert.deepEqual(appearance,['rgb(197, 49, 57)','rgb(255, 255, 255)',true,true]);
+ }
+ await tap('取消');
  assert.equal(await page.evaluate(()=>calls.length),2);
  for(const code of ['deleteUnknown','deleted']){
    await tap('删除');await tap('删除云端及本机');
