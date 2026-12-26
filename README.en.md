@@ -1,6 +1,6 @@
 # Codex Quota Scheduler · Windows & Android
 
-[简体中文](README.md) · **English**　｜　[Latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+[简体中文](README.md) · **English**　｜　[Latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [Contribute](docs/CONTRIBUTING.md)
 
 [Software directory](https://tpare123.github.io/en/#dev) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 **When Codex hits a usage limit, which session should resume first?**
@@ -127,17 +127,17 @@ On one HONOR phone running Android 16, v1.9.0 detected v1.9.1. After an in-place
 
 <img src="docs/android.png" width="300" alt="Android GitHub project and update panel preview">
 
-Explore [session checks and fallback](windows/src/Scheduler.cs), [cloud overlap checks](windows/src/CloudGuard.cs), [Android scheduling and cleanup rules](android/app/src/main/assets/core.js), [mobile regression tests](android/tests/functional.cjs) and [build instructions](CONTRIBUTING.md).
+Explore [session checks and fallback](windows/src/Scheduler.cs), [cloud overlap checks](windows/src/CloudGuard.cs), [Android scheduling and cleanup rules](android/app/src/main/assets/core.js), [mobile regression tests](android/tests/functional.cjs) and [build instructions](docs/CONTRIBUTING.md).
 
 </details>
 
 ## Privacy and contributions
 
-Profiles, plans and history are stored on your devices. Online features contact OpenAI. A paired phone can read session titles and paths on the PC. The maintainer runs no telemetry or account sync server. [Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md)
+Profiles, plans and history are stored on your devices. Online features contact OpenAI. A paired phone can read session titles and paths on the PC. The maintainer runs no telemetry or account sync server. [Privacy](docs/PRIVACY.md) · [Report a security issue](docs/SECURITY.md)
 
 - [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) with your OS, app version, steps and expected result. Redact emails, account IDs, paths and chats. Never post sign-in files, tokens or pairing codes.
-- [Contributions and translations](CONTRIBUTING.md) are welcome. If this helped you pick up an interrupted session, please **star the repository** ⭐.
+- [Contributions and translations](docs/CONTRIBUTING.md) are welcome. If this helped you pick up an interrupted session, please **star the repository** ⭐.
 
 Created and maintained by [Tpare123](https://github.com/Tpare123). The maintainer defined the requirements, designed the interactions and provided test feedback. OpenAI Codex assisted with most code and documentation. This independent project has no official affiliation with OpenAI or GitHub.
 
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[MIT license](LICENSE) · [Third-party notices](licenses/THIRD_PARTY_NOTICES.md)

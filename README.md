@@ -1,6 +1,6 @@
 # Codex 额度调度器 · Codex Quota Scheduler
 
-**简体中文** · [English](README.en.md)　｜　[下载正式版](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [提交 Issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [参与开发](CONTRIBUTING.md)
+**简体中文** · [English](README.en.md)　｜　[下载正式版](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [提交 Issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [参与开发](docs/CONTRIBUTING.md)
 
 [个人软件目录](https://tpare123.github.io/#dev) · [更新日志](CHANGELOG.md) · [MIT 许可](LICENSE)
 **Codex 额度用完了，等它恢复后，先继续哪条会话？**
@@ -127,17 +127,17 @@ v1.9.1 在一台荣耀 Android 16 真机上验证了从 v1.9.0 发现新版、�
 
 <img src="docs/android.png" width="300" alt="Android 的 GitHub 与检查更新面板预览">
 
-可查看[续跑与客户端检查](windows/src/Scheduler.cs)、[云端冲突检测](windows/src/CloudGuard.cs)、[手机排期与清理规则](android/app/src/main/assets/core.js)、[移动端回归用例](android/tests/functional.cjs)及[构建和测试步骤](CONTRIBUTING.md)。
+可查看[续跑与客户端检查](windows/src/Scheduler.cs)、[云端冲突检测](windows/src/CloudGuard.cs)、[手机排期与清理规则](android/app/src/main/assets/core.js)、[移动端回归用例](android/tests/functional.cjs)及[构建和测试步骤](docs/CONTRIBUTING.md)。
 
 </details>
 
 ## 隐私、反馈与贡献
 
-账号资料、计划和历史记录保存在设备上。官网功能会访问 OpenAI，配对后手机可读取电脑上的会话标题和路径。项目没有作者运营的遥测或账号同步服务器。[隐私说明](PRIVACY.md) · [安全反馈](SECURITY.md)
+账号资料、计划和历史记录保存在设备上。官网功能会访问 OpenAI，配对后手机可读取电脑上的会话标题和路径。项目没有作者运营的遥测或账号同步服务器。[隐私说明](docs/PRIVACY.md) · [安全反馈](docs/SECURITY.md)
 
 - 遇到问题或有功能建议，欢迎[提 Issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose)。请注明系统、应用版本、复现步骤和预期结果。截图请遮住邮箱、账号编号、路径和对话。切勿上传登录文件、令牌或配对码。
-- 欢迎[参与开发和翻译](CONTRIBUTING.md)。如果它帮你接回了一条因额度中断的任务，欢迎在右上角点个 **Star** ⭐。
+- 欢迎[参与开发和翻译](docs/CONTRIBUTING.md)。如果它帮你接回了一条因额度中断的任务，欢迎在右上角点个 **Star** ⭐。
 
 制作与维护 [Tpare123](https://github.com/Tpare123)。作者提出需求、设计交互并提供测试反馈，OpenAI Codex 协助完成了大部分代码与文档。独立项目，与 OpenAI、GitHub 无官方关联。
 
-[MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
+[MIT 许可](LICENSE) · [第三方声明](licenses/THIRD_PARTY_NOTICES.md)

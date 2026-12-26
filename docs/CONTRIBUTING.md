@@ -4,6 +4,12 @@
 
 Issues and pull requests in Chinese or English are welcome. Search for duplicates, keep each change focused, and describe the affected platforms, tests and gaps. Review and disclose substantial AI-assisted changes. Use synthetic fixtures and isolated working directories. Keep credentials, local paths and signing material out of commits.
 
+## 目录 / Repository layout
+
+[Windows](../windows/) 和 [Android](../android/) 分别维护源码、资源、测试和构建入口。[文档](./) 收录使用截图、[隐私说明](PRIVACY.md)和[安全反馈](SECURITY.md)。[第三方声明](../licenses/THIRD_PARTY_NOTICES.md)保留各平台的许可来源。制作便携包时保持 README 引用的相对路径。
+
+Each platform keeps its own source, assets, tests and build entry points. Preserve the relative paths under `docs/` and `licenses/` when staging documentation for portable archives.
+
 ## Windows
 
 在 Windows 安装 .NET Framework 4.8、WebView2 Runtime、PowerShell 7。仓库含对应平台的 WebView2 SDK 文件与许可。下列命令从仓库根目录运行。测试使用独立数据目录。

@@ -2,8 +2,8 @@
 
 本项目的 MIT 许可仅适用于本项目的原创部分。Third-party code, logos and names remain subject to their own terms.
 
-* Windows includes [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3650.58) 1.0.3650.58, with the [Microsoft license](windows/vendor/WebView2/LICENSE.txt) included as WebView2-LICENSE.txt in the portable distribution. The WebView2 Runtime is installed separately.
-* Android uses [AndroidX](https://github.com/androidx/androidx), including Core, WebKit and ProfileInstaller, and the [Kotlin standard library](https://github.com/JetBrains/kotlin). See [Apache License 2.0](android/app/src/main/assets/licenses/Apache-2.0.txt). Android Open Source Project and JetBrains contributors retain their copyrights. The app contains the notices in its assets.
+* Windows includes [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3650.58) 1.0.3650.58, with the [Microsoft license](../windows/vendor/WebView2/LICENSE.txt) included as WebView2-LICENSE.txt in the portable distribution. The WebView2 Runtime is installed separately.
+* Android uses [AndroidX](https://github.com/androidx/androidx), including Core, WebKit and ProfileInstaller, and the [Kotlin standard library](https://github.com/JetBrains/kotlin). See [Apache License 2.0](../android/app/src/main/assets/licenses/Apache-2.0.txt). Android Open Source Project and JetBrains contributors retain their copyrights. The app contains the notices in its assets.
 * Codex, ChatGPT and OpenAI are marks of their respective owners. GitHub and its logo are marks of GitHub, Inc. We use the Invertocat for links to this project on GitHub. No endorsement is implied.
 * [GitHub Mark 24](https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg) from Primer Octicons is used in both project buttons. The following notice applies to its SVG geometry.
 
