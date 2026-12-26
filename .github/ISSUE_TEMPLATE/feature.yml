@@ -15,3 +15,8 @@ body:
       label: 希望如何改进 / Proposed behavior
     validations:
       required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: 现在如何处理？希望节省哪些步骤？ / Current workaround and expected benefit

@@ -41,7 +41,7 @@ Install Node.js, Microsoft Edge and Playwright. From the repository root run the
 ```powershell
 npm install --no-save --package-lock=false playwright
 Set-Location windows
-foreach ($suite in 'guards','cleanup','cloud','repeat','zones') { node "tests/$suite.cjs" }
+foreach ($suite in 'guards','cleanup','cloud','repeat','zones','mutate') { node "tests/$suite.cjs" }
 Set-Location ../android
 node tests/functional.cjs
 ```
@@ -51,3 +51,15 @@ node tests/functional.cjs
 两端共用正式版标签 `vMAJOR.MINOR.PATCH`。检查更新只识别本仓库最新正式发布中的对应文件。派生项目应替换仓库地址、作者、标识和签名，保留适用许可。
 
 Both platforms use one stable tag. The check matches `CodexQuotaScheduler-X.Y.Z-Windows.zip` or `CodexQuotaScheduler-X.Y.Z-Android.apk` on the latest stable release. Forks should change the repository, maintainer links, app identities and signing keys while preserving applicable notices.
+
+### 发布前检查 / Before publishing
+
+- 从干净的目标提交构建。记录目标标签、各平台版本、测试环境和未测项目。Android 核对应用 ID、递增版本代码及签名证书。Windows 核对文件版本与解压后的依赖目录。
+- 检查 ZIP 里的双语说明。相对链接指向的截图、许可、更新日志和指南必须随包提供，源代码链接可改为相应标签下的绝对地址。单独打开解压后的 README 验证图片。使用演示账号，排除开发路径、登录数据、密钥与日志。
+- 最终签名后再生成 SHA256SUMS.txt。下载已发布的附件复算摘要，核对两个客户端能识别的文件名、最新正式版、更新日志与个人网站。保留旧版本及签名连续性。
+
+Build from a clean target commit. Record the tag, platform versions, environments and test gaps. Check Android application ID, increasing version code and signing certificate. Check the Windows file version and extracted dependencies.
+
+Open both READMEs from the extracted ZIP. Include referenced screenshots, notices, changelog and guides. Point source links at the corresponding GitHub tag when code is omitted. Use synthetic data and exclude private paths, accounts, logs and signing material.
+
+Generate SHA256SUMS.txt after signing. Download and hash the published assets. Verify filenames against both update clients, the latest stable release, changelog and website. Preserve prior releases and signing continuity.

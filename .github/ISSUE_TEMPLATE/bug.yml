@@ -11,9 +11,20 @@ body:
     id: platform
     attributes:
       label: 软件版本与系统 / Version and platform
-      placeholder: v1.9.1 · Windows 11 / Android 16 · WebView version
+      placeholder: vX.Y.Z · Windows 11 / Android 16 · WebView version
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出现问题的环节 / Affected feature
+      options:
+        - 额度与登录 / Quota and sign-in
+        - 云端计划 / Cloud schedules
+        - 本机计划与续跑 / Local schedules and resume
+        - 手机发现与配对 / Discovery and pairing
+        - 安装与更新 / Installation and updates
+        - 其他 / Other
   - type: textarea
     id: repro
     attributes:

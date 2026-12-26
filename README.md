@@ -2,6 +2,7 @@
 
 **简体中文** · [English](README.en.md)　｜　[下载正式版](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [提交 Issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [参与开发](CONTRIBUTING.md)
 
+[个人软件目录](https://tpare123.github.io/#dev) · [更新日志](CHANGELOG.md) · [MIT 许可](LICENSE)
 **Codex 额度用完了，等它恢复后，先继续哪条会话？**
 
 在 Android 手机上查看五小时和每周额度，安排 ChatGPT 云端定时任务。也可以配对 Windows 电脑，把因额度耗尽而中断的 Codex 会话排好顺序，让电脑在额度恢复后按优先级自动续跑。
@@ -30,7 +31,7 @@
 
 - **手机单独就能用。** 在 Android 上可以查看额度、创建和核验云端任务。只有需要操作电脑上的项目时才需要配对。关机期间，云端任务无法读写电脑里的工程。
 - **可以挑选要继续的工作。** 续跑队列只列出最近一轮因额度耗尽而中断的会话。拖动排序，勾选本次要跑的项目，暂时不想动的点「忽略」。电脑执行前会重新检查，已经忽略的项目会跳过。
-- **多个账号不用挤在一张时间表里。** 每个账号能保存多条计划，分别记住五小时和每周重置后的延迟。Windows 在发送前会核对登录身份，发现账号已切换就停止。
+- **计划按账号管理，续跑按本地目录排队。** 五小时和每周重置的延迟分别保存。同一 Codex 目录内切换账号后，续跑顺序和忽略状态保留。立即续跑或新建指定会话续跑时，请确认电脑上当前登录的账号有权处理原会话和项目。
 - **提交时断网，恢复连接后先查再试。** 应用会核对官网上的任务编号、时间和重复规则。发现同一账号的云端时段重叠时会阻止重复创建。提交结果不明确时，可以重新检验原任务。
 
 ## 下载与安装
@@ -41,6 +42,20 @@
 | Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
 从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+
+<details>
+<summary>如何校验下载文件并保留现有设置？</summary>
+
+在 Windows 下载目录打开 PowerShell，按实际文件名执行下列命令。下载了哪个包就检查哪一行。
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Android.apk
+```
+
+将输出与同一版本校验表中同名文件的完整摘要比对，忽略字母大小写。不一致时先停止安装。升级 Windows 版前从托盘退出，完整解压到新目录，验证后再切换快捷方式。Android 请直接覆盖安装。若系统提示签名冲突，先核对包来源，避免卸载导致本机记录丢失。
+
+</details>
 
 ### 用手机独立安排云端任务
 
@@ -63,6 +78,8 @@
 在同一可信局域网内打开两端，电脑可使用网线或 Wi-Fi。手机进入「续跑」，选择发现的电脑，核对两边的配对码，只在电脑确认一次。以后进入队列会自动重连。若网络隔离、VPN 或防火墙阻止发现，可在设置中手动填写电脑地址。Windows「连接手机」可关闭连接、允许更换手机或撤销配对。仅在可信网络允许 UDP 和 TCP 38467，不要映射到公网。
 
 同一个 Codex 本地目录的账号共享队列、排序和忽略状态。点击「继续」或新建指定会话的续跑计划后，执行时使用电脑当前登录。额度不足即停止，保留待处理任务，不自动切换账号。请确认当前账号可以访问该项目和原会话上下文。不同 CODEX_HOME 的会话文件仍隔离，旧定时计划保留原账号绑定。
+
+**找不到电脑或换了手机？** 在电脑「连接手机」确认连接已开启。自动搜索无结果时，在手机点「手动连接」，填写电脑显示的局域网 IPv4 地址。如果之前绑定了另一部手机，在电脑点「开启连接并允许新手机配对」，两分钟内重新配对。授权新手机会替换原手机。
 
 ## 常见问题
 
@@ -100,6 +117,8 @@ Windows 和 Android 都可以在任务卡片上操作。保持原账号登录，
 ### 如何更新？在哪些设备上测过？
 
 点右上角 GitHub 图标 →「检查更新」。只查询正式版，下载和安装由你决定。GitHub 限流时可稍后重试或直接看[最新版本](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest)。Windows 更新前从托盘退出，Android 使用同签名 APK 覆盖安装。
+
+**v1.11.0 验证范围** · Windows 通过 181 项检查，Android 通过 270 项页面、尺寸和主题组合检查。正式 APK 在 Android 16 模拟器上通过手动地址配对、队列同步、排序、忽略和重连测试。电脑端使用隔离测试服务。模拟器自动搜索未找到电脑，本版尚未验证真机局域网自动发现，也未用真实账号执行耗额续跑。
 
 v1.9.1 在一台荣耀 Android 16 真机上验证了从 v1.9.0 发现新版、覆盖安装、保留执行记录、重新同步额度及识别已是最新版。其他机型、WebView 和账号类型仍需要更多反馈。
 

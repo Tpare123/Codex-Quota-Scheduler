@@ -2,6 +2,7 @@
 
 [简体中文](README.md) · **English**　｜　[Latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [Open an issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
+[Software directory](https://tpare123.github.io/en/#dev) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 **When Codex hits a usage limit, which session should resume first?**
 
 Check your five-hour and weekly Codex quota on Android, schedule a lightweight request through ChatGPT Tasks, or pair your phone with Windows to prioritize interrupted coding sessions. Your PC can auto-resume selected sessions in their original workspaces after a quota reset.
@@ -30,7 +31,7 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 - **Schedule from Android without a PC.** Sign in, refresh quota, create a cloud task and check that ChatGPT lists it. Pair with Windows when you want to control a local project. A cloud warmup cannot work on files on a powered-off PC.
 - **Choose what resumes.** The queue lists sessions whose most recent turn failed because the quota ran out. Drag to reorder, select a subset and ignore jobs you want to leave untouched. Windows rechecks the selection before sending.
-- **Keep multiple accounts separate.** Each account supports multiple plans and remembers separate delays for five-hour and weekly resets. If the logged-in Codex account changes, Windows stops before sending a request under the wrong identity.
+- **Manage schedules per account and queues per Codex home.** Five-hour and weekly reset delays are saved separately. Queue order and ignored sessions survive account changes in the same home. Before resuming, check that the active PC account can access the original session and workspace.
 - **Recover from uncertain submissions.** The app checks the task identifier, time and recurrence against the website. It blocks overlapping cloud schedules it detects for the same account. After a connection loss, check the original entry before trying again.
 
 ## Download and install
@@ -41,6 +42,20 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 | Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
 Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+
+<details>
+<summary>How do I verify a download and keep my settings?</summary>
+
+In PowerShell, run the line for the file you downloaded from its containing folder.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Android.apk
+```
+
+Compare the entire digest with the matching filename in that release’s checksum file, ignoring letter case. Stop if it differs. On Windows, exit the tray app and extract the full ZIP into a new folder. Verify it before changing shortcuts. On Android, install over the existing app. If signatures conflict, check the source first. Uninstalling can erase local records.
+
+</details>
 
 ### Schedule a cloud warmup on Android
 
@@ -63,6 +78,8 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 Open both apps on the same trusted LAN. The PC can use Ethernet or Wi-Fi. Open 续跑 on Android, select the discovered PC and compare codes before approving on Windows. Returning to the queue reconnects automatically. If discovery is blocked, enter the PC address in settings. Use 连接手机 on Windows to disable access, replace a phone or revoke pairing. Keep UDP and TCP 38467 private.
 
 Profiles in one Codex home share queue order and ignored sessions. Immediate resumes and newly scheduled specific sessions use the current computer login at execution time. Exhausted quota stops execution without switching accounts or discarding unfinished jobs. Only use an account authorized for the project and session context. Separate CODEX_HOME directories stay isolated. Existing schedules retain their original account binding.
+
+**No PC listed or switching phones?** Check 连接手机 on the PC. If search returns no results, tap 手动连接 and enter the private IPv4 address shown on the PC. To replace a paired phone, click 开启连接并允许新手机配对 on Windows and pair within two minutes. Approving a new phone replaces the previous one.
 
 ## Frequently asked questions
 
@@ -100,6 +117,8 @@ Stay signed in to the original account and keep the app running. The controls wo
 ### How do I check for updates? What has been tested?
 
 Tap the GitHub icon → 检查更新. The app checks stable releases on request. Download and install manually. If GitHub rate-limits the check, retry later or visit the [latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest). Exit the Windows tray app before updating. Install the newer Android APK with the same signing key over the existing app.
+
+**v1.11.0 coverage** · Windows passed 181 checks. Android passed 270 page, viewport and theme combinations. The release APK paired by manual address with an isolated Windows test service on an Android 16 emulator. Queue sync, reordering, ignoring and reconnection worked. Automatic discovery did not find the PC in the emulator. Physical phone discovery and quota-consuming resumes with real accounts remain unverified for this release.
 
 On one HONOR phone running Android 16, v1.9.0 detected v1.9.1. After an in-place upgrade, history remained available, quota sync worked and the new build reported it was up to date. More device, WebView and account coverage is welcome.
 
