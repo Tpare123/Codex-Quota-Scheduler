@@ -113,7 +113,7 @@ public class Config
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
     }
     public bool Paused, Wake, AutoStart, Quiet, CloseExit;
-    public bool FollowLogin = true;
+    public bool FollowLogin = true, LanEnabled = true;
     public int Guard = 0;
     public static string PathName
     {
@@ -657,7 +657,7 @@ public class Plan
     {
         return Batch==null?Actions[Action]:"按队列续跑 · "+Batch.Count+" 项";
     }
-    public bool Enabled = true, Repeat, Finished;
+    public bool Enabled = true, Repeat, Finished, FollowResume;
     public int Kind, Action, Days = 127, Delay;
     public long Due, Anchor, LastAnchor, RetryAt;
     public int Checks;

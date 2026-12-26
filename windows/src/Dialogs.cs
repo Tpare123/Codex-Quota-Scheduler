@@ -210,6 +210,7 @@ partial class MainWin : Window
                     target.Plans[slot]=x;
                 }
                 else target.Plans.Add(x);
+                x.FollowResume=x.Thread!=""||x.Batch!=null;
                 target.RememberDelay(x.Kind,x.Delay);
                 e.Save();
                 win.Close();

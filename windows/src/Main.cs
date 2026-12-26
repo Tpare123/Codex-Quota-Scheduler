@@ -83,7 +83,7 @@ partial class MainWin : Window
         var acct = Btn("", Accounts, "#1A2F4C");
         acct.Content = V(Txt("账号管理     ⇄", 11, "#ABBFDE"), Pad(account, 0, 7), Pad(footer, 0, 5));
         acct.HorizontalContentAlignment = HorizontalAlignment.Left;
-        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.10.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
+        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.11.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
         DockPanel.SetDock(bottom, Dock.Bottom);
         side.Children.Add(bottom);
         nav = Pad(V(), 13, 0, 13);
@@ -196,6 +196,7 @@ partial class MainWin : Window
         foreach (var x in e.Jobs.Values)
             x.Cancel();
         quitting = true;
+        StopLan();
         var hwnd=new System.Windows.Interop.WindowInteropHelper(this).Handle;
         if(hwnd!=IntPtr.Zero)
         {
@@ -229,6 +230,7 @@ partial class MainWin : Window
             return;
         }
 #endif
+        if(cfg.LanEnabled)StartLan();
         UpdateRuntimeWarning();
         Render();
         if (cmd != "--activate" && cmd != "--silent")
@@ -321,7 +323,8 @@ partial class MainWin : Window
         bool hasAccounts=cfg.Accounts.Count!=0;
         refreshAccount.IsEnabled=picker.IsEnabled=hasAccounts;
         picker.ItemsSource = hasAccounts ? cfg.Accounts.Select(AccountLabel).ToArray() : new[]{"暂无已保存的账号"};
-        picker.SelectedIndex = hasAccounts ? cfg.Accounts.IndexOf(p) : 0;
+        picker.SelectedIndex = hasAccounts ? cfg.Accounts.IndexOf(page==2?e.Runner(p):p) : 0;
+        picker.IsEnabled=hasAccounts && page!=2;
         picker.ToolTip = AccountLabel(p) + " · 选择账号只切换管理视图";
         loadingPicker = false;
         refreshForm = null;
@@ -343,7 +346,7 @@ partial class MainWin : Window
         header.Text = page==3 && draft!=null ? (draft.Confirmed?"编辑云端任务":"修改草稿") : Pages[page];
         sub.Text =
             new[] { "本机时间  ·  切换上方账号查看其他额度",     "仅显示待办与草稿  ·  本机时区",
-                    "只列出最后一轮因套餐额度耗尽而失败的会话", "支持单次和重复激活  ·  本机时区",
+                    "本机共享队列 · 执行时使用当前登录", "支持单次和重复激活  ·  本机时区",
                     "仅显示实际执行 · 每个账号保留最近 300 条",    "本地调度、额度保护与 Windows 集成" }[page];
         var q = e.View(p);
         account.Tag = p.Id;
@@ -366,7 +369,7 @@ partial class MainWin : Window
         }
         if (e.Errors.ContainsKey(p.Home) && page != 1)
             Add(Box(Txt(e.Errors[p.Home], 13, Red), "#FFF1ED", 12));
-        if (!e.Online(p) && p.Owner != "" && page != 1)
+        if (!e.Online(p) && p.Owner != "" && page != 1 && page != 2)
             Add(Box(Row(Txt((q == null ? "暂无额度快照" : "上次同步 " + U.Stamp(q.At)) +
                       "。可预设计划，本机执行需登录该账号。", 12, Ink),
                 Btn("跟随当前登录",()=> { e.SelectProfile(p, true); Go(0); })), "#FFF5EC", 10));

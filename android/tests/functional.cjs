@@ -86,7 +86,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.11.0'},'发现 Android 新版',true],[{version:'1.10.0'},'当前已是最新版本',false],[{version:'1.10.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.12.0'},'发现 Android 新版',true],[{version:'1.11.0'},'当前已是最新版本',false],[{version:'1.11.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -126,7 +126,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  console.log('PASS PC masks, multiple clocks, smart mode, positive receipt required, changed time detection');
  await page.addInitScript(()=>{
    window.calls=[];
-   window.Device={load:()=>localStorage.quota,save:s=>{localStorage.quota=s;return true},portal:s=>calls.push(JSON.parse(s)),exact:()=>false};
+   window.Device={pc:s=>window.request=JSON.parse(s),load:()=>localStorage.quota,save:s=>{localStorage.quota=s;return true},portal:s=>calls.push(JSON.parse(s)),exact:()=>false};
  });
  await page.reload();
  await page.evaluate(()=>{
@@ -169,6 +169,19 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
    },code),['delete',true,code==='deleted'?0:1]);
  }
  console.log('PASS Android background edit, wrong login, retry, cancel, deletion only on verified receipt');
+ await tap('续跑');
+ assert.equal(await page.evaluate(()=>window.request.op),'discover');
+ await page.evaluate(()=>pcResult({op:'discover',hosts:['192.168.1.8']}));
+ await tap('连接 192.168.1.8');
+ assert.equal(await page.evaluate(()=>window.request.host),'192.168.1.8');
+ await page.evaluate(()=>pcResult({ok:true,op:'pair',host:'192.168.1.8',accounts:[
+   {id:'desktopA',name:'active',runner:true,queue:[{key:'local',title:'shared session',updated:Date.now()}]},
+   {id:'desktopB',name:'inactive',queue:[]}]}));
+ assert.equal(await page.evaluate(()=>{state.selected=state.accounts.find(x=>x.pc==='desktopB').id;go('queue');return document.body.innerText.includes('shared session')}),true);
+ await tap('忽略');
+ assert.equal(await page.evaluate(()=>window.request.account),'desktopA');
+ await page.evaluate(()=>{busy=false;go('home')});
+ console.log('PASS discovery, paired queue and command routing across profiles');
  let views=0;
  for(const [w,h] of [[320,568],[360,740],[393,852],[412,915],[568,320],[844,390],[600,900],[768,1024],[1024,768]]){
    await page.setViewportSize({width:w,height:h});

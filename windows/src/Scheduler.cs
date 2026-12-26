@@ -48,6 +48,28 @@ partial class Engine
     public Engine(Config c)
     {
         Data = c;
+        foreach(var group in c.Accounts.GroupBy(a=>a.Home,StringComparer.OrdinalIgnoreCase)){
+            var shared=new List<Pending>();
+            foreach(var job in group.SelectMany(a=>a.Queue)){
+                var old=shared.FirstOrDefault(x=>x.Same(job));
+                if(old==null)shared.Add(job);
+                else if(job.Ignored||old.Ignored)old.Ignore(true);
+                else old.Checked|=job.Checked;
+            }
+            foreach(var a in group)a.Queue=shared;
+        }
+    }
+    // Credentials never leave their Codex home. Account selection is just a display filter.
+    public Profile Runner(Profile view){
+        return Data.Accounts.FirstOrDefault(a=>Online(a)&&String.Equals(a.Home,Config.DefaultHome(),StringComparison.OrdinalIgnoreCase))
+            ?? Data.Accounts.FirstOrDefault(a=>Online(a)&&String.Equals(a.Home,view.Home,StringComparison.OrdinalIgnoreCase))
+            ?? Data.Accounts.FirstOrDefault(Online) ?? view;
+    }
+    public async Task<Profile> RefreshRunner(Profile view){
+        var home=Runner(view).Home;
+        if(Working.Contains(home))return null;
+        await Refresh(home);
+        return Data.Accounts.FirstOrDefault(a=>Online(a)&&String.Equals(a.Home,home,StringComparison.OrdinalIgnoreCase));
     }
     public void Save()
     {
@@ -126,7 +148,7 @@ partial class Engine
             }
         }
         all.AddRange(list.Where(x => !all.Contains(x)));
-        p.Queue = all;
+        p.Queue.Clear();p.Queue.AddRange(all);
     }
     public const string ExcludedLogin="已删除当前登录的本地档案，可在账号管理中重新添加。";
     Profile Apply(string home, Snapshot snap, bool reconnect=false)
@@ -151,6 +173,14 @@ partial class Engine
         {
 
             Alert("检测到账号切换 · " + p.DisplayName());
+        }
+        foreach(var prior in Data.Accounts.Where(x=>x!=p&&String.Equals(home,x.Home,StringComparison.OrdinalIgnoreCase))){
+            p.Queue=prior.Queue;
+            foreach(var plan in prior.Plans.Where(r=>r.FollowResume && !r.Finished && (r.Thread!=""||r.Batch!=null)).ToArray()){
+                if(p.Plans.Any(r=>r.Id==plan.Id))continue;
+                prior.Plans.Remove(plan);
+                p.Plans.Add(plan);
+            }
         }
         Current[home] = p.Id;
         Errors.Remove(home);
@@ -399,7 +429,7 @@ partial class Engine
                         if(sent>0){report+=" · 客户端已退出，剩余任务留在队列";break;}
                         fallback=true;pending.Add(job);continue;
                     }
-                    bool scheduled = !manual && job == null;
+                    bool scheduled = !manual && job == null && !fallback;
                     if (scheduled && snap.WeekEmpty())
                         label += "周额度 0% · 单次尝试 · ";
                     bool zero = snap.ZeroAttempt(scheduled);

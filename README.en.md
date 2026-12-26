@@ -35,12 +35,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.10.0 | Requirements |
+| Platform | Stable v1.11.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 ### Schedule a cloud warmup on Android
 
@@ -60,7 +60,9 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 
 ### Manage the Windows queue from your phone
 
-Connect both devices to the same trusted LAN. Select 连接手机 on Windows. On Android go to 设置 → 工作电脑 → 配对 and enter the PC's LAN address. Compare the pairing codes before approving on Windows. Switch to the paired computer's account to reorder sessions or schedule a batch. Execution stays on Windows. Keep TCP port 38467 off the public internet.
+Open both apps on the same trusted LAN. The PC can use Ethernet or Wi-Fi. Open 续跑 on Android, select the discovered PC and compare codes before approving on Windows. Returning to the queue reconnects automatically. If discovery is blocked, enter the PC address in settings. Use 连接手机 on Windows to disable access, replace a phone or revoke pairing. Keep UDP and TCP 38467 private.
+
+Profiles in one Codex home share queue order and ignored sessions. Immediate resumes and newly scheduled specific sessions use the current computer login at execution time. Exhausted quota stops execution without switching accounts or discarding unfinished jobs. Only use an account authorized for the project and session context. Separate CODEX_HOME directories stay isolated. Existing schedules retain their original account binding.
 
 ## Frequently asked questions
 

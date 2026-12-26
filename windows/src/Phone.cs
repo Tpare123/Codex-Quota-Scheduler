@@ -24,6 +24,34 @@ sealed class PhoneServer : IDisposable {
     readonly string phoneFile;
     readonly SemaphoreSlim slots=new SemaphoreSlim(3);
     volatile bool closed;
+    UdpClient discovery;
+    static bool LocalPeer(IPAddress remote){
+        if(!Private(remote))return false;
+        foreach(var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()){
+            if(nic.OperationalStatus!=System.Net.NetworkInformation.OperationalStatus.Up)continue;
+            foreach(var u in nic.GetIPProperties().UnicastAddresses){
+                if(!Private(u.Address)||u.IPv4Mask==null)continue;
+                var mask=u.IPv4Mask.GetAddressBytes();
+                var x=u.Address.GetAddressBytes();var y=remote.GetAddressBytes();
+                if(mask[0]==255&&Enumerable.Range(0,4).All(i=>(x[i]&mask[i])==(y[i]&mask[i])))return true;
+            }
+        }
+        return false;
+    }
+    async Task Discover(){
+        while(!closed){
+            try{
+                var packet=await discovery.ReceiveAsync();
+                var addr=packet.RemoteEndPoint.Address;
+                if(packet.Buffer.Length!=37||packet.RemoteEndPoint.Port<1024)continue;
+                string s=Encoding.ASCII.GetString(packet.Buffer);
+                if(!System.Text.RegularExpressions.Regex.IsMatch(s,@"\ACQS1:[a-f0-9]{32}\z")||!LocalPeer(addr))continue;
+                var data=Encoding.ASCII.GetBytes(s+":"+fingerprint);
+                discovery.Send(data,data.Length,packet.RemoteEndPoint);
+                await Task.Delay(100);
+            }catch(Exception){if(!closed)Thread.Sleep(500);}
+        }
+    }
     int pairing;
     public DateTime Until;
     public static string Hex(byte[] data){return BitConverter.ToString(data).Replace("-","");}
@@ -51,7 +79,12 @@ sealed class PhoneServer : IDisposable {
         handle=callback;authorize=allow;phoneFile=Path.Combine(dir,"device.pub");
         cert=Identity(dir);fingerprint=Digest(cert.RawData);
         listener=new TcpListener(ip,38467);listener.ExclusiveAddressUse=true;listener.Start(4);
-        Until=DateTime.UtcNow.AddMinutes(2);Task.Run((Func<Task>)Loop);
+        Until=DateTime.UtcNow.AddMinutes(2);
+        if(ip.Equals(IPAddress.Any)){
+            try{discovery=new UdpClient(38467);Task.Run((Func<Task>)Discover);}
+            catch(SocketException){listener.Stop();cert.Dispose();throw;}
+        }
+        Task.Run((Func<Task>)Loop);
     }
     async Task Loop(){
         while(!closed){
@@ -73,7 +106,7 @@ sealed class PhoneServer : IDisposable {
     void Serve(TcpClient client){
         IPAddress addr=((IPEndPoint)client.Client.RemoteEndPoint).Address;
         
-        if(!Private(addr)&&!IPAddress.IsLoopback(addr))return;
+        if(!IPAddress.IsLoopback(addr)&&!LocalPeer(addr))return;
         client.ReceiveTimeout=10000;client.SendTimeout=10000;
         using(var stream=new SslStream(client.GetStream(),false)){
             stream.AuthenticateAsServer(cert,false,SslProtocols.Tls12,false);
@@ -110,28 +143,39 @@ sealed class PhoneServer : IDisposable {
             stream.Write(data,0,data.Length);
         }
     }
-    public void Dispose(){closed=true;listener.Stop();cert.Dispose();}
+    public void Dispose(){closed=true;if(discovery!=null)discovery.Close();listener.Stop();cert.Dispose();}
 }
 partial class MainWin {
     PhoneServer link;
+    string lanError="";
+    DateTime nextPrompt;
+    void StopLan(){if(link!=null)link.Dispose();link=null;}
+    void StartLan(){
+        if(link!=null||quitting)return;
+        try{
+            string dir=Path.Combine(U.Root,"mobile");
+            link=new PhoneServer(IPAddress.Any,dir,
+                code=>Dispatcher.Invoke(()=>{
+                    if(quitting||link==null||DateTime.UtcNow<nextPrompt)return false;
+                    nextPrompt=DateTime.UtcNow.AddSeconds(10);
+                    return MessageBox.Show("仅在你刚请求配对且手机显示相同代码时允许。\n\n"+code+"\n\n允许这台手机查看账号、管理计划和续跑工作区？将替换之前的手机。","核对手机配对码",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+                }),request=>Dispatcher.Invoke(()=>PhoneRequest(request)));
+            link.Until=File.Exists(Path.Combine(dir,"device.pub"))?DateTime.MinValue:DateTime.MaxValue;
+            lanError="";
+        }catch(Exception ex){lanError=U.Err(ex);}
+    }
     void PhoneSettings(){
         string dir=Path.Combine(U.Root,"mobile");
-        var status=Txt(link==null?"连接已关闭":"正在接受已配对手机的请求",13,Muted);
-        var choices=Dns.GetHostAddresses(Dns.GetHostName()).Where(PhoneServer.Private).Select(i=>i.ToString()).Distinct().ToArray();
-        var ip=Pick(choices,choices.Length>0?0:-1);
-        var form=V(Txt("手机连接",20,Ink,true),Pad(Txt("仅在可信局域网使用。配对后，手机可读取账号、额度、队列和执行记录，安排计划并续跑工作区任务。",13,Muted),0,8),
-            Field("本机局域网地址",ip),Pad(status,0,10));
-        var win=Dialog("连接 Android",form,490);
-        Action stop=()=>{if(link!=null)link.Dispose();link=null;status.Text="连接已关闭";};
-        form.Children.Add(Pad(V(Primary("开启连接并允许配对 2 分钟",()=>{
-            if(ip.SelectedIndex<0){status.Text="没有可用的局域网地址";return;}
-            stop();
-            try{
-                link=new PhoneServer(IPAddress.Parse(choices[ip.SelectedIndex]),dir,
-                    code=>Dispatcher.Invoke(()=>MessageBox.Show("仅在手机显示相同配对码时允许。\n\n"+code+"\n\n允许这台设备查看调度信息、管理计划和续跑？将替换先前配对的手机。","核对配对码",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes),
-                    request=>Dispatcher.Invoke(()=>PhoneRequest(request)));
-                status.Text="连接已开启 · 在手机上输入 "+choices[ip.SelectedIndex]+"，核对两端配对码";
-            }catch(Exception ex){status.Text=U.Err(ex);}
+        var status=Txt("",13,Muted);
+        Action show=()=>status.Text=link==null?"已关闭 "+lanError:
+            (File.Exists(Path.Combine(dir,"device.pub"))?"已配对 · 自动连接":"等待手机配对")+"  ·  "+String.Join(" / ",Dns.GetHostAddresses(Dns.GetHostName()).Where(PhoneServer.Private));
+        show();
+        var form=V(Txt("连接手机",20,Ink,true),Pad(Txt("电脑可用网线或 Wi-Fi。手机打开续跑队列即可搜索本机。仅在可信网络开启，首次请核对配对码。",13,Muted),0,8),Pad(status,0,12));
+        var win=Dialog("连接 Android",form,500);
+        Action stop=()=>{StopLan();cfg.LanEnabled=false;cfg.Save();show();};
+        form.Children.Add(Pad(V(Primary("开启连接并允许新手机配对",()=>{
+            cfg.LanEnabled=true;cfg.Save();StartLan();
+            if(link!=null){link.Until=DateTime.UtcNow.AddMinutes(2);status.Text="已允许新手机配对 2 分钟";}else show();
         }),Pad(H(Btn("关闭连接",stop),Pad(Btn("撤销配对",()=>{
             stop();File.Delete(Path.Combine(dir,"device.pub"));status.Text="已撤销";
         }),8),Pad(Btn("返回",win.Close),8)),0,10)),0,12));
@@ -150,7 +194,7 @@ static class PhoneActions {
         return new{
             id=p.Id,name=p.DisplayName(),email=s==null?"":s.Email,plan=s==null?"":s.Plan,online=engine.Online(p),
             at=s==null?0:s.At*1000,five=s==null?null:Window(s.Five),week=s==null?null:Window(s.Week),
-            queue=p.Queue.Select(j=>new{key=j.Key(),title=j.Title,model=j.Model,updated=j.Updated*1000,ignored=j.Ignored,@checked=j.Checked}).ToArray(),
+            runner=engine.Runner(engine.Selected)==p,queue=p.Queue.Select(j=>new{key=j.Key(),title=j.Title,model=j.Model,updated=j.Updated*1000,ignored=j.Ignored,@checked=j.Checked}).ToArray(),
             fiveDelay=p.ResetDelay(2),weekDelay=p.ResetDelay(3),
             cloud=p.Cloud.Where(c=>!c.Archived&&c.CleanedAt==0).Select(c=>new{
                 id="mirror-"+c.Id,title=c.Title,source="mirror",confirmed=c.Confirmed,pending=c.SubmissionPending,
@@ -213,6 +257,10 @@ static class PhoneActions {
         var p=cfg.Accounts.SingleOrDefault(z=>z.Id==req.S("account"));
         if(op=="pauseAll"){cfg.Paused=!cfg.Paused;e.Save();}
         else if(op!="pair"){
+            if(new[]{"run","scan","order","choose","ignore"}.Contains(op)){
+                p=e.Runner(p??e.Selected);
+                if(op=="run")p=await e.RefreshRunner(p);
+            }
             if(p==null||p.Owner=="")throw new Rule("账号未连接，请重新配对");
             var job=p.Queue.SingleOrDefault(j=>j.Key()==key);
             var r=p.Plans.SingleOrDefault(x=>x.Id==key&&!x.Finished);
@@ -225,7 +273,7 @@ static class PhoneActions {
                 case "order":
                     var keys=(req.Get("keys") as System.Collections.IEnumerable??new object[0]).Cast<string>().ToList();
                     if(keys.Count!=p.Queue.Count||keys.Distinct().Count()!=keys.Count||p.Queue.Any(j=>!keys.Contains(j.Key())))throw new Rule("队列已变化");
-                    p.Queue=p.Queue.OrderBy(j=>keys.IndexOf(j.Key())).ToList();e.Save();break;
+                    p.Queue.Sort((a,b)=>keys.IndexOf(a.Key()).CompareTo(keys.IndexOf(b.Key())));e.Save();break;
                 case "verify":case "toggle":case "delete":
                     if(r==null)throw new Rule("计划不存在");
                     if(op=="verify"){
@@ -246,12 +294,15 @@ static class PhoneActions {
                     var plan=Build(p,t,e.View(p),old);
                     if(plan.Kind!=0&&req.L("offset")!=TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes)
                         throw new Rule("电脑和手机时区不同，请先统一时区再安排重复任务");
+                    plan.FollowResume=plan.Thread!=""||plan.Batch!=null;
                     if(old==null)p.Plans.Add(plan);else p.Plans[p.Plans.IndexOf(old)]=plan;
                     p.RememberDelay(plan.Kind,plan.Delay);e.Save();message="已保存到电脑";break;
                 case "activate":case "run":
                     if(!e.Online(p)||e.Busy(p)||e.Jobs.ContainsKey(p.Id))throw new Rule("电脑需要登录该账号并处于空闲状态");
                     var run=new Plan{Title="手机立即激活"};
                     if(op=="run"){
+                        var reason=e.View(p).Block(cfg.Guard);
+                        if(reason!="")throw new Rule(reason);
                         if(job==null||job.Ignored)throw new Rule("没有可执行的任务");
                         run.Thread=job.Thread;run.Turn=job.Turn;run.Title="手机继续任务";run.Action=1;
                     }

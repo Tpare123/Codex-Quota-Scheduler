@@ -35,12 +35,12 @@
 
 ## 下载与安装
 
-| 平台 | 正式版 v1.10.0 | 使用条件 |
+| 平台 | 正式版 v1.11.0 | 使用条件 |
 | --- | --- | --- |
-| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/CodexQuotaScheduler-1.10.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
+| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.10.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
 
 ### 用手机独立安排云端任务
 
@@ -60,7 +60,9 @@
 
 ### 从手机调整电脑的续跑队列
 
-让两台设备接入同一可信局域网。在 Windows 点「连接手机」，在 Android 的「设置」中选「工作电脑」→「配对」，输入电脑的局域网地址。核对两边的配对码一致后，在电脑允许连接。切换到配对的电脑账号，即可查看队列、调整优先级或安排续跑。实际执行仍在电脑上。请勿将 TCP 38467 暴露到公网。
+在同一可信局域网内打开两端，电脑可使用网线或 Wi-Fi。手机进入「续跑」，选择发现的电脑，核对两边的配对码，只在电脑确认一次。以后进入队列会自动重连。若网络隔离、VPN 或防火墙阻止发现，可在设置中手动填写电脑地址。Windows「连接手机」可关闭连接、允许更换手机或撤销配对。仅在可信网络允许 UDP 和 TCP 38467，不要映射到公网。
+
+同一个 Codex 本地目录的账号共享队列、排序和忽略状态。点击「继续」或新建指定会话的续跑计划后，执行时使用电脑当前登录。额度不足即停止，保留待处理任务，不自动切换账号。请确认当前账号可以访问该项目和原会话上下文。不同 CODEX_HOME 的会话文件仍隔离，旧定时计划保留原账号绑定。
 
 ## 常见问题
 

@@ -64,6 +64,8 @@ class Tests
                 result = new { data = new[] { new { model = File.Exists(Flag("nomodel")) ? "other" : U.Luna,
                                                     supportedReasoningEfforts =
                                                         new[] { new { reasoningEffort = "low" } } } } };
+            if (method=="thread/list" && !object.Equals(p.Get("currentAccountOnly"),false))
+                throw new Exception("account filter not disabled");
             if (method == "thread/list" && File.Exists(Flag("mid-scan")))
                 File.WriteAllText(Flag("account"),"other");
             if (method == "thread/list")
@@ -351,6 +353,18 @@ class Tests
                 await engine.Refresh(site, true);
                 Ok(engine.Selected.Id != profile.Id && !engine.Online(profile), "switch detected");
                 var switched = engine.Selected;
+                Ok(Object.ReferenceEquals(profile.Queue,switched.Queue)&&switched.Queue.Single().Checked,
+                   "account switch preserves shared queue and selection");
+                Ok(engine.Runner(profile)==switched,"pinned view resolves active runner");
+                var moving=new Plan{Action=1,Thread=j.Thread,Turn=j.Turn,FollowResume=true,Enabled=false};
+                profile.Plans.Add(moving);
+                await engine.Refresh(site,true);
+                Ok(switched.Plans.Contains(moving)&&!profile.Plans.Contains(moving),"bound resume follows login");
+                switched.Plans.Remove(moving);
+                switched.Queue.Single().Ignore(true);
+                Ok(profile.Queue.Single().Ignored,"ignore is global");
+                switched.Queue.Single().Ignore(false);profile.Queue.Single().Checked=true;
+                engine.Save();
                 engine.SelectProfile(profile,false);
                 var fresh = new Engine(Config.Load());
                 await fresh.Refresh(site,true);
@@ -361,6 +375,18 @@ class Tests
                 fresh.Data.Accounts.First(x=>x.Id==profile.Id).Plans.Add(isolated);
                 await fresh.Refresh(site,false,true);
                 Ok(isolated.Enabled && !File.Exists(Flag("sent")), "never schedule inactive account");
+                fresh.DesktopRunning=()=>true;
+                File.Delete(Flag("switch"));
+                var activeRunner=await fresh.RefreshRunner(fresh.Data.Accounts.First(x=>x.Id==profile.Id));
+                var resumeOther=new Plan{Action=1,Thread=j.Thread,Turn=j.Turn};
+                File.WriteAllText(Flag("zero"),"");
+                await fresh.Run(activeRunner,resumeOther,true);
+                Ok(!File.Exists(Flag("sent"))&&activeRunner.Queue.Count==1,"exhausted new login stops without consuming queue");
+                File.Delete(Flag("zero"));
+                await fresh.Run(activeRunner,resumeOther,true);
+                Ok(activeRunner.Id==switched.Id&&File.ReadAllLines(Flag("sent")).Single()=="local-test"&&activeRunner.Queue.Count==0,
+                   "new login resumes original local thread exactly once");
+                File.Delete(Flag("sent"));File.Delete(Flag("live"));
                 Ok(new Profile{Name="当前账号",Owner=profile.Owner}.DisplayName()!="当前账号","old default label converted to stable short ID");
                 File.Delete(Flag("switch"));
                 File.WriteAllText(Flag("account"), "a");

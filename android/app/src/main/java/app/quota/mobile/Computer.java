@@ -35,9 +35,46 @@ final class Computer {
     if(c<0)throw new EOFException();
     return b.toString("UTF-8");
  }
+ static Map<String,String> discover() throws Exception{
+    Map<String,String> hosts=new LinkedHashMap<>();
+    String challenge="CQS1:"+UUID.randomUUID().toString().replace("-","");
+    byte[] request=challenge.getBytes(UTF_8);
+    Set<InetAddress> targets=new LinkedHashSet<>();
+    targets.add(InetAddress.getByName("255.255.255.255"));
+    try{
+        for(NetworkInterface n:Collections.list(NetworkInterface.getNetworkInterfaces())){
+            if(!n.isUp()||n.isLoopback())continue;
+            for(InterfaceAddress i:n.getInterfaceAddresses())
+                if(i.getBroadcast()!=null&&i.getAddress().isSiteLocalAddress())targets.add(i.getBroadcast());
+        }
+    }catch(Exception ignored){}
+    try(DatagramSocket socket=new DatagramSocket()){
+        socket.setBroadcast(true);socket.setSoTimeout(220);
+        for(int attempt=0;attempt<2;attempt++){
+            for(InetAddress to:targets){
+                try{socket.send(new DatagramPacket(request,request.length,to,38467));}catch(IOException ignored){}
+            }
+            long end=android.os.SystemClock.elapsedRealtime()+750;
+            while(android.os.SystemClock.elapsedRealtime()<end&&hosts.size()<16){
+                DatagramPacket p=new DatagramPacket(new byte[128],128);
+                try{socket.receive(p);}catch(SocketTimeoutException timeout){continue;}
+                String reply=new String(p.getData(),0,p.getLength(),UTF_8);
+                if(p.getPort()==38467&&p.getAddress() instanceof Inet4Address&&p.getAddress().isSiteLocalAddress()
+                    &&reply.matches(challenge+":[A-F0-9]{64}"))
+                    hosts.put(p.getAddress().getHostAddress(),reply.substring(challenge.length()+1));
+            }
+        }
+    }
+    return hosts;
+ }
  static JSONObject send(MainActivity a,JSONObject data)throws Exception{
     boolean pair="pair".equals(data.getString("op"));
     String host=pair?data.getString("host"):a.prefs().getString("host","");
+    if(pair&&host.isEmpty()){
+        Map<String,String> available=discover();
+        if(available.size()!=1)return new JSONObject().put("op","discover").put("hosts",new JSONArray(available.keySet()));
+        host=available.keySet().iterator().next();
+    }
     if(!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}"))throw new IllegalArgumentException("请输入电脑的局域网 IPv4 地址");
     InetAddress address=InetAddress.getByName(host);
     if(!address.isSiteLocalAddress())throw new IllegalArgumentException("请使用局域网地址");
@@ -97,7 +134,33 @@ final class Computer {
  }
  static void run(MainActivity a,String request){
     JSONObject response=new JSONObject();
-    try{response=send(a,new JSONObject(request));}
+    try{
+        JSONObject cmd=new JSONObject(request);
+        String op=cmd.getString("op");
+        if("discover".equals(op)){
+            String pin=a.prefs().getString("pin","");
+            Map<String,String> hosts=discover();
+            for(Map.Entry<String,String> entry:hosts.entrySet())if(entry.getValue().equals(pin)){
+                a.prefs().edit().putString("host",entry.getKey()).apply();
+                response=send(a,cmd.put("op","scan")).put("host",entry.getKey());
+                a.call("pcResult",response);return;
+            }
+            response.put("op","discover").put("hosts",new JSONArray(hosts.keySet()));
+        }else{
+            try{response=send(a,cmd);}
+            catch(IOException problem){
+                // Only repeat a read. Never replay an execution or a write.
+                if(!"scan".equals(op)&&!"refresh".equals(op))throw problem;
+                String pin=a.prefs().getString("pin","");
+                Map<String,String> hosts=discover();
+                if(!hosts.containsValue(pin))throw problem;
+                for(Map.Entry<String,String> entry:hosts.entrySet())if(entry.getValue().equals(pin)){
+                    a.prefs().edit().putString("host",entry.getKey()).apply();
+                    response=send(a,cmd).put("host",entry.getKey());break;
+                }
+            }
+        }
+    }
     catch(Exception e){
         if(BuildConfig.DEBUG)android.util.Log.w("QuotaTest","PC "+e.getClass().getName()+" "+e.getMessage());
         try{response.put("message",e instanceof IllegalArgumentException?e.getMessage():"无法连接电脑。请核对地址、配对状态和网络，先刷新再重试。");}catch(Exception ignored){}

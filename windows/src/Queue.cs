@@ -41,7 +41,7 @@ partial class MainWin
     }
     void QueuePage()
     {
-        var owner=p;
+        var owner=e.Runner(p);
         int selected=owner.Queue.Count(x=>x.Checked && !x.Ignored);
         int allowed=owner.Queue.Count(x=>!x.Ignored);
         var schedule=Primary("按顺序安排续跑",()=>{
@@ -64,7 +64,7 @@ partial class MainWin
             client.Foreground=B(running?Teal:Ink);
         });
         Add(Box(V(client,
-            Pad(Txt("拖动右侧手柄调整优先级。执行前会复查客户端，未运行时仅尝试普通激活，保留队列。",12,Muted),0,4)),Soft,12,10,false),12);
+            Pad(Txt("执行账号 · "+owner.DisplayName()+"　额度不足即停止。客户端未启动时仅尝试轻量激活。",12,Muted),0,4)),Soft,12,10,false),12);
         if(owner.Queue.Count==0)
         {
             Add(Box(Txt(e.Busy(owner)?"正在扫描…":"没有因额度耗尽而中断的任务。",14,Muted),"White",24));
@@ -107,8 +107,14 @@ partial class MainWin
             timed.IsEnabled=!ignore;
             var start=TaskButton("继续",async()=>{
                 if(j.Ignored)return;
-                if(Ask("在原目录继续“"+j.Title+"”？会使用原模型额度并允许工作区写入。\n若桌面端未启动，仅尝试普通激活。"))
-                    await e.Run(owner,new Plan{Action=1,Thread=j.Thread,Turn=j.Turn},true);
+                if(Ask("在原目录继续“"+j.Title+"”？将使用当前登录的额度和原模型，允许工作区写入。\n若桌面端未启动，仅尝试普通激活。"))
+                    {
+                        var runner=await e.RefreshRunner(owner);
+                        if(runner==null || !runner.Queue.Any(x=>x.Same(j)&&!x.Ignored)){
+                            Toast("当前登录或会话已变化，请刷新队列");return;
+                        }
+                        await e.Run(runner,new Plan{Action=1,Thread=j.Thread,Turn=j.Turn},true);
+                    }
             },Blue,Soft);
             start.IsEnabled=!ignore && e.Online(owner) && !e.Busy(owner);
             var grip=new Thumb{Template=gripTemplate,Width=32,Height=44,Focusable=true,Cursor=Cursors.SizeNS,

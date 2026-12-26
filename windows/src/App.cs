@@ -12,7 +12,7 @@ using Microsoft.Win32;
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("Codex 额度调度器")]
 [assembly:AssemblyProduct("Codex 额度调度器")]
-[assembly:AssemblyVersion("1.10.0.0")]
+[assembly:AssemblyVersion("1.11.0.0")]
 namespace ShiQi
 {
 static class Desk
