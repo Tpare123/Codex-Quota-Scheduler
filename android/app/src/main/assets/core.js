@@ -65,6 +65,11 @@ const Quota=(()=>{
     a.logs.unshift({id:t.id,title:t.title,account:a.email||a.name,due:t.due,actual:0,checked:now,result,model:t.model||'GPT-6 Luna',source:t.source});
     a.logs=a.logs.slice(0,300);
  }
+ function chats(a,now=Date.now()){
+    return a.tasks.filter(t=>t.source==='cloud'&&!t.days&&t.archived&&t.confirmed&&!t.pending&&!t.changed&&
+      t.owned===a.id&&t.submittedDue===t.due&&t.due>0&&t.due<=now&&t.verdict==='completed'&&
+      t.completed>0&&t.completed<=now&&/^SQ-[A-F0-9]{10}$/.test(t.tag)&&a.tasks.filter(v=>v.tag===t.tag).length===1);
+ }
  function cleanup(a,now=Date.now()){
     const {mode,count}=a.clean||{mode:'days',count:3};
     if(mode==='off'||!Number.isInteger(count)||count<1)return [];
@@ -78,6 +83,6 @@ const Quota=(()=>{
    const s=Math.floor((n-Date.now())/1000),d=Math.floor(s/86400);
    return (d?d+' 天 ':'')+pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
  }
- return {date,time,stamp,round,future,next,frequency,overlap,delay,suggest,prepare,archive,cleanup,remaining};
+ return {date,time,stamp,round,future,next,frequency,overlap,delay,suggest,prepare,archive,chats,cleanup,remaining};
 })();
 if(typeof module!=='undefined')module.exports=Quota;

@@ -83,7 +83,7 @@ function prefs(){
  title('调度')+card((a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.12.0',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.13.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -194,7 +194,7 @@ function storeAccount(x,login){
 }
 function settings(op){
  if(op==='delay')sheet('重置后延迟',field('五小时重置（分钟）','five',a.delays.five,'number')+field('每周重置（分钟）','week',a.delays.week,'number')+'<p class="sub">只用于此账号的新计划，填 0 表示立即。</p>'+btn('保存','saveDelay','primary wide foot'));
- if(op==='clean')sheet('官网自动清理',select('仅处理此账号由本应用创建且已完成的单次任务','mode',{days:'按完成天数清理',keep:'保留最近若干条',off:'关闭'},a.clean.mode)+field('天数或条数','count',a.clean.count,'number')+'<p class="sub">只清理核验通过的任务。清理无法撤销，保留本机执行记录。</p>'+actions(btn('保存设置','saveClean','primary'),btn('检查已完成任务','cleanup')));
+ if(op==='clean')sheet('官网自动清理',select('永久删除仅回复「1」的激活聊天','chatMode',{off:'关闭',on:'自动删除（不可恢复）'},a.deleteChats?'on':'off')+btn('立即清理激活聊天','chatNow','danger')+select('仅处理此账号由本应用创建且已完成的单次任务','mode',{days:'按完成天数清理',keep:'保留最近若干条',off:'关闭'},a.clean.mode)+field('天数或条数','count',a.clean.count,'number')+'<p class="sub">只清理核验通过的任务。清理无法撤销，保留本机执行记录。</p>'+actions(btn('保存设置','saveClean','primary'),btn('检查已完成任务','cleanup')));
  if(op==='pair')return state.pc?settings('manual'):findPC();
  if(op==='manual')sheet('配对电脑','<p>电脑与手机连接同一局域网，电脑可以使用网线。请在电脑上打开调度器。</p>'+field('电脑局域网地址','host',state.pc||'','text','placeholder="192.168.1.10"')+'<p class="sub">核对两端显示的配对码，再在电脑上允许连接。</p>'+actions(btn('自动搜索','searchPC'),btn('请求配对','connect','primary'))+(state.pc?btn('断开配对','disconnect','wide text'):''));
  if(op==='about')sheet('关于额度调度器','<p class="details">独立工具，与 OpenAI 无从属关系。激活会发出请求，无法增加或提前重置套餐额度。\n\n手机通过独立官网窗口登录。登录和官网内容不会发送到第三方服务。配对后电脑仅处理调度器指令。\n\n电脑关机时只能执行已在官网确认的云端任务。浏览器改版或账号登录过期时，打开官网重新核验。\n\nAndroidX WebKit 等组件使用 Apache 2.0 许可。</p>');
@@ -213,10 +213,10 @@ function portal(x,mode,t,background=false){
  const priorDays=t?.priorDays??t?.days,old=t?.priorDue||t?.due;
  const priorDue=t?Q.next({due:old,days:priorDays,clock:Q.time(new Date(old))}):0;
  const due=mode==='delete'?priorDue:t?next(t):0;
- if(changing)background=true;
+ if(changing||mode==='chat')background=true;
  busy=true;
- if(t){t.requested=due;save()}
- if(background){document.body.classList.add('syncing');toast(changing?'正在同步并核验官网任务…':'正在同步额度…')}
+ if(t&&mode!=='chat'){t.requested=due;save()}
+ if(background){document.body.classList.add('syncing');toast(mode==='chat'?'正在核实激活聊天…':changing?'正在同步并核验官网任务…':'正在同步额度…')}
  native.portal(JSON.stringify({background,account:x.id,email:x.email,mode,tag:t?.tag,priorDue:priorDue/1000,priorDays,days:mode==='delete'?priorDays:t?.days,due:due/1000,id:t?.id}));
 }
 window.reserve=(accountId,taskId,due)=>{
@@ -226,12 +226,17 @@ window.reserve=(accountId,taskId,due)=>{
 };
 const verdicts={blocked:'无法确认原任务或表单，已停止',deleteUnknown:'未能确认删除，已保留本机记录',tag:'编号匹配，时间未确认',unreadable:'任务内容不可读，暂停提交',failed:'官网报告执行失败',repeat:'官网显示为重复计划',past:'官网完成日期与计划不符',pausedNoTime:'官网已暂停，时间未确认',empty:'官网暂无任务',absent:'官网未找到任务',unknown:'官网未找到匹配项',network:'连接失败，请检查网络',partial:'重复规则尚未核实',ambiguous:'发现多条同编号任务',wrong:'登录账号不一致',collision:'同一时段存在其他任务',time:'计划时间不符',rule:'重复规则不符',paused:'任务已暂停',content:'任务说明已变更',found:'已核对官网时间',completed:'官网已完成',login:'请在官网登录',timeout:'官网响应超时',cancel:'已关闭官网',cleaned:'已清理官网记录'};
 let jobs=[];
-function advance(){if(!busy&&jobs.length){let [x,m,t]=jobs.shift();if(state.accounts.includes(x)&&x.tasks.includes(t))portal(x,m,t);else advance()}}
+function advance(){if(!busy&&jobs.length){let [x,m,t,manual]=jobs.shift();if(m==='chat'&&(!(manual||x.deleteChats)||!Q.chats(x).includes(t)))return advance();if(state.accounts.includes(x)&&x.tasks.includes(t))portal(x,m,t);else advance()}}
 window.portalResult=r=>{
  document.body.classList.remove('syncing');busy=false;
  const x=account(r.account);if(!x)return;
  const t=x.tasks.find(t=>t.id===r.id);
  let msg=r.message||verdicts[r.code]||'尚未核实，请稍后重试';
+ if(r.mode==='chat'){
+   if(['wrong','login','cancel','network','timeout'].includes(r.code))jobs=[];
+   toast(r.code==='chatSent'?'已提交聊天删除，以官网为准':r.code==='skip'?'未能安全核实聊天，已跳过':msg);
+   setTimeout(advance,450);return;
+ }
  if(r.mode==='delete'||r.mode==='edit'){
    if(!t||t.tag!==r.tag||!t.confirmed||t.requested!==r.due*1000)return toast('任务已变化，请重新检验');
    if(r.mode==='delete'){
@@ -253,7 +258,7 @@ window.portalResult=r=>{
    if(r.code==='unsent'){t.sent=false;t.pending=false}
    if(['done','completedNoTime','duplicatesDone'].includes(r.code)){
      t.completed=t.completed||Date.now();t.verdict=r.code==='duplicatesDone'?'duplicate':'completed';
-     t.pending=false;t.confirmed=true;Q.archive(x,t,'官网已完成 · 未提供实际执行时间');msg='已归入执行记录';
+     t.pending=false;t.confirmed=true;Q.archive(x,t,'官网已完成 · 未提供实际执行时间');msg='已归入执行记录';if(x.deleteChats&&Q.chats(x).includes(t))jobs.push([x,'chat',t]);
    }
    if(['found','paused'].includes(r.code)){
      if(t.priorDue&&t.originalOwner===x.id&&!t.days)t.submittedDue=t.due;
@@ -306,7 +311,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.12.0';
+const version=native?.version?.()||'1.13.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+
@@ -385,7 +390,9 @@ function run(op,id){
  case 'privacy':state.privacy=!state.privacy;save();render();break;
  case 'about':case 'delay':case 'clean':case 'pair':return settings(op);
  case 'saveDelay':a.delays={five:Q.delay($('#five').value),week:Q.delay($('#week').value)};save();go(tab);break;
- case 'saveClean':{let n=+$('#count').value;if(!Number.isInteger(n)||n<1||n>365)throw Error('请输入 1 到 365');a.clean={mode:$('#mode').value,count:n};save();go(tab);break}
+ case 'chatNow':confirmAction('永久删除激活聊天？','仅删除当前账号已核实的单次激活聊天，只有指定指令与回复「1」才会处理。无法恢复。','chatRun',a.id);break;
+ case 'chatRun':{close();if(id!==a.id||busy)break;jobs=Q.chats(a).map(t=>[a,'chat',t,true]);if(jobs.length)advance();else toast('没有可核实的激活聊天');break}
+ case 'saveClean':{let n=+$('#count').value;if(!Number.isInteger(n)||n<1||n>365)throw Error('请输入 1 到 365');a.deleteChats=$('#chatMode').value==='on';a.clean={mode:$('#mode').value,count:n};save();go(tab);break}
  case 'cleanup':close();jobs=Q.cleanup(a).map(t=>[a,'clean',t]);if(jobs.length)advance();else toast('暂无符合条件的已完成任务');break;
  case 'alarms':bridge();native.alarms();break;
  case 'searchPC':return findPC();
@@ -412,13 +419,14 @@ document.addEventListener('pointerup',()=>{if(drag){drag.classList.remove('lift'
 document.addEventListener('pointercancel',()=>{if(drag){drag=null;render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(review,600)});
 window.back=()=>{if(!$('#sheet').hidden){close();return true}if(tab!=='home'){go('home');return true}return false};
-function review(){
+function review(chatsOnly=false){
  if(!native||busy||document.hidden||!$('#sheet').hidden)return;
  const now=Date.now();jobs=[];
  for(const x of state.accounts){
-   for(const t of visible(x))if(t.source==='cloud'&&!t.days&&(t.confirmed||t.pending)&&t.due+120000<now&&(!t.checked||now-t.checked>3600000))jobs.push([x,'check',t]);
-   jobs.push(...Q.cleanup(x).map(t=>[x,'clean',t]));
+   if(!chatsOnly)for(const t of visible(x))if(t.source==='cloud'&&!t.days&&(t.confirmed||t.pending)&&t.due+120000<now&&(!t.checked||now-t.checked>3600000))jobs.push([x,'check',t]);
+   if(x.deleteChats)jobs.push(...Q.chats(x).map(t=>[x,'chat',t]));
+   if(!chatsOnly)jobs.push(...Q.cleanup(x).map(t=>[x,'clean',t]));
  }
  advance();
 }
-render();setInterval(tick,1000);setTimeout(review,2200);setInterval(review,3600000);
+render();setInterval(tick,1000);setTimeout(review,2200);setInterval(review,3600000);setInterval(()=>{if(state.accounts.some(x=>x.deleteChats))review(true)},600000);

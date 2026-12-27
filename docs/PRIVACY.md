@@ -23,3 +23,9 @@ Keep local storage, credentials, browser profiles, pairing data, unredacted scre
 Windows 在可写的非系统盘程序目录下优先使用独立数据文件夹。在「偏好设置」中选「更改位置」或「恢复默认」，从托盘退出再启动即可迁移。迁移会校验副本并保留原目录。请勿分享含登录资料的数据文件夹。Codex 自身的目录保持原位。Android 使用应用私有存储。
 
 Windows prefers a private data folder beside the executable on a writable non-system drive. In Preferences, select 更改位置 (change location) or 恢复默认 (restore default), exit from the tray and relaunch. Migration verifies the copy and keeps the original. Never share the data folder, which includes login data. Codex keeps its own directories. Android uses private app storage.
+
+## 激活聊天 / Activation chats
+
+在「偏好设置 → 官网任务自动清理」（Android 为「官网自动清理 → 修改」）中选择立即清理，或按账号开启自动永久删除。默认关闭。仅处理本机有创建凭据的已完成单次任务，检查最近侧栏已加载的聊天、完整任务编号、激活指令与唯一回复「1」。缺少凭据、继续聊过、菜单或确认框不匹配时跳过。请勿在清理期间同时编辑相关聊天。自动检查需要应用运行，手机需在前台。删除无法恢复，官网定时任务保留策略和本机执行记录独立。
+
+In Preferences, open the website cleanup settings to run a chat cleanup or enable automatic permanent deletion per account (off by default). Only locally verified, completed one-time activations are eligible. The loaded sidebar entry, task ID, exact prompt and sole reply “1” must match. Additional messages, missing proof or an unexpected menu or dialog cause a skip. Avoid editing those chats during cleanup. Keep the app running and Android in the foreground. Deletion is irreversible. Task retention and local history are independent.

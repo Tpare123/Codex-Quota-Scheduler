@@ -22,9 +22,9 @@ final class Portal {
     WebView page,audit;
     boolean closed,committed,loading,retried,makingForm,usageReloaded;
     int generation;
-    String verify,create,clean,usage,notice,mutation;
+    String chatScript,verify,create,clean,usage,notice,mutation;
     boolean changing(){return mode.equals("edit")||mode.equals("delete");}
-    boolean background(){return changing()||"sync".equals(mode)&&req.optBoolean("background");}
+    boolean background(){return "chat".equals(mode)||changing()||"sync".equals(mode)&&req.optBoolean("background");}
     Portal(MainActivity a,JSONObject j){
         app=a;req=j;mode=j.optString("mode");email=j.optString("email");profile="q_"+j.optString("account");tag=j.optString("tag");
     }
@@ -72,7 +72,7 @@ final class Portal {
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)){
             finish("error","当前 WebView 无法隔离账号，请更新 Android System WebView。");return;
         }
-        mutation=app.script("mutate.js").trim();verify=app.script("verify.js").trim();create=app.script("scheduled.js");clean=app.script("cleanup.js").trim();usage=app.script("usage.js");notice=app.script("app-prompt.js");
+        chatScript=app.script("chat.js").trim();mutation=app.script("mutate.js").trim();verify=app.script("verify.js").trim();create=app.script("scheduled.js");clean=app.script("cleanup.js").trim();usage=app.script("usage.js");notice=app.script("app-prompt.js");
         host=new LinearLayout(app);host.setOrientation(LinearLayout.VERTICAL);host.setBackgroundColor(Color.WHITE);
         LinearLayout bar=new LinearLayout(app);bar.setGravity(Gravity.CENTER_VERTICAL);
         label=new TextView(app);label.setTextColor(Color.rgb(21,49,88));label.setPadding(24,12,12,12);
@@ -125,6 +125,9 @@ final class Portal {
                 status("读取用量设置…");page.loadUrl(USAGE);later(900,()->readUsage(50,false));
             }else{
                 if(!tag.matches("SQ-[A-F0-9]{10}")){finish("error","无效任务编号");return;}
+                if(mode.equals("chat")){
+                    page.loadUrl(BASE+"/");later(4200,()->chat(0,""));return;
+                }
                 list();
             }
         }));
@@ -292,6 +295,25 @@ final class Portal {
         page=view();
         host.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         list();
+    }
+    void chat(int stage,String path){
+        String action=new String[]{"find","open","request","confirm"}[stage];
+        if(!at(page,BASE+path)){finish("skip","");return;}
+        String wide="(()=>{const m=document.querySelector('meta[name=viewport]');if(m)m.content='width=1160,initial-scale=0.32'})();";
+        if(stage<2)js(page,wide,v->later(900,()->chatStep(stage,path,action)));
+        else chatStep(stage,path,action);
+    }
+    void chatStep(int stage,String path,String action){
+        if(!at(page,BASE+path)){finish("skip","");return;}
+        String src=chatScript+"({action:'"+action+"',tag:'"+tag+"',id:'"+path+"'})";
+        js(page,src,v->{
+            if(stage==0&&String.valueOf(v).matches("/c/[a-fA-F0-9-]{36}")){
+                page.loadUrl(BASE+v);later(3800,()->chat(1,String.valueOf(v)));return;
+            }
+            if(!"ok".equals(v)){finish("skip","");return;}
+            if(stage==3){later(2200,()->finish("chatSent",""));return;}
+            later(850,()->{if(stage==2)recheck(()->chat(3,path));else chat(2,path);});
+        });
     }
     void cleanup(int i){
         String[] stages={"open","menu","delete","confirm"};

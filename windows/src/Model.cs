@@ -433,11 +433,11 @@ public class CloudTask
         SubmittedDue=Due;
         SubmissionOwner=U.Hash(a.Id+"|"+a.Owner+"|"+a.Cached.LoginHash+"|"+Id+"|"+Due);
     }
-    public bool OwnedBy(Profile a)
+    public bool OwnedBy(Profile a,bool includeCleaned=false)
     {
         return RepeatDays==0 && a.Cached!=null && a.Cached.Owner==a.Owner && !String.IsNullOrEmpty(a.Cached.LoginHash) &&
             !String.IsNullOrEmpty(a.Owner) && !String.IsNullOrEmpty(Id) && Tagged && Confirmed && !SubmissionPending &&
-            PriorDue==0 && Due>0 && Due==SubmittedDue && CleanedAt==0 &&
+            PriorDue==0 && Due>0 && Due==SubmittedDue && (includeCleaned||CleanedAt==0) &&
             SubmissionOwner==U.Hash(a.Id+"|"+a.Owner+"|"+a.Cached.LoginHash+"|"+Id+"|"+Due);
     }
     public string Verdict="";

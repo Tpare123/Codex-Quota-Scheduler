@@ -7,7 +7,13 @@ namespace ShiQi
 public class CleanPolicy
 {
     public int Mode, Days=3, Keep=5;
-    public long LastCheck;
+    public long LastCheck,ChatCheck;
+    public bool DeleteChats;
+    public string ChatNote="";
+    public static bool ChatCandidate(Profile a,CloudTask t){
+        return a.Cloud.Contains(t)&&t.OwnedBy(a,true)&&t.Due<=U.Now&&
+            (t.Verdict=="completedNoTime"||t.Verdict=="done")&&a.Cloud.Count(v=>v.Tag()==t.Tag())==1;
+    }
     public string Note="";
     public bool Active()
     {

@@ -2,6 +2,12 @@ const assert=require('node:assert/strict'), fs=require('node:fs');
 const Q=require('../app/src/main/assets/core');
 const {chromium}=require('playwright');
 const fixed=new Date(2027,0,4,5,0).getTime();
+const activation={tag:'SQ-123456ABCD',owned:'owner',confirmed:true,archived:true,submittedDue:1,due:1,completed:2,verdict:'completed',source:'cloud'};
+const eligible=tasks=>Q.chats({id:'owner',tasks},3).length;
+assert.equal(eligible([activation]),1);
+assert.equal(eligible([activation,activation]),0);
+for(const change of [{changed:true},{owned:'other'},{due:2},{days:1},{pending:true},{archived:false},{confirmed:false},{verdict:'duplicate'},{tag:'invalid'}])
+ assert.equal(eligible([{...activation,...change}]),0);
 let cases=0;
 for(let mask=1;mask<128;mask++)for(let i=0;i<7;i++)for(const delta of [-1,0,1]){
  const t=fixed+i*86400000;
@@ -86,7 +92,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.13.0'},'发现 Android 新版',true],[{version:'1.12.0'},'当前已是最新版本',false],[{version:'1.12.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.14.0'},'发现 Android 新版',true],[{version:'1.13.0'},'当前已是最新版本',false],[{version:'1.13.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));

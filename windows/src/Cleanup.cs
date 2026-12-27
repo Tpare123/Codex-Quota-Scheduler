@@ -36,11 +36,18 @@ partial class MainWin
             feedback.Text="";
         };
         mode.SelectionChanged+=(s,v)=>update();update();
+        Window window=null;var chats=Check("自动永久删除仅回复「1」的激活聊天",policy.DeleteChats);
         var panel=V(Txt("官网任务自动清理",19,Ink,true),Pad(Txt(Identity(a),13,Blue),0,5),
-            Field("清理方式",mode),Pad(box,0,12),Pad(hint,0,7),
+            Pad(chats,0,10),Pad(Txt("仅处理本账号已核实的单次激活，聊天删除不可恢复。"+policy.ChatNote,12,Muted),0,4),
+            Pad(Btn("立即清理激活聊天",()=>{
+                if(cleaning!=null){Toast("正在清理，请稍后重试");return;}
+                if(Ask("永久删除 "+a.DisplayName()+" 已完成且仅回复「1」的激活聊天？此操作无法撤销。")){
+                    window.Close();ChatSweep(a,true);
+                }
+            }),0,6),Field("官网定时任务保留方式",mode),Pad(box,0,12),Pad(hint,0,7),
             Pad(Box(Txt("仅清理本软件提交、官网已完成的单次激活任务。调度器运行时自动检查，保留本机记录。删除官网任务后无法通过本机备份恢复。",12,Muted),Soft,12,9,false),0,12),
             Pad(Txt(policy.LastCheck==0?"尚未检查":U.Stamp(policy.LastCheck)+"  "+policy.Note,12,Muted),0,10),feedback);
-        var window=Dialog("自动清理",panel,480);
+        window=Dialog("自动清理",panel,480);
         var cancel=Btn("取消",window.Close);cancel.IsCancel=true;
         var save=Primary("保存设置",()=>{
             if(!cfg.Accounts.Contains(a)){window.Close();return;}
@@ -49,6 +56,7 @@ partial class MainWin
             {feedback.Text="请输入范围内的整数";return;}
             if(m==0)policy.Days=count;
             if(m==1)policy.Keep=count;
+            policy.DeleteChats=chats.IsChecked==true;policy.ChatCheck=0;
             policy.Mode=m;policy.LastCheck=0;policy.Note="";
             nextSweep=U.Now+4;
             e.Save();window.Close();
@@ -65,6 +73,9 @@ partial class MainWin
     {
         if(preview||quitting||cleaning!=null||U.Now<nextSweep)return;
         nextSweep=U.Now+60;
+        var chat=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.DeleteChats&&U.Now-x.Cleanup.ChatCheck>=600&&
+            x.Cloud.Any(v=>CleanPolicy.ChatCandidate(x,v))&&!x.Cloud.Any(v=>checking.Contains(v)||portalOpen.Contains(v)||submitting.Contains(v)));
+        if(chat!=null){ChatSweep(chat,false);return;}
         var a=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.Active() && U.Now-x.Cleanup.LastCheck>=3600 &&
             !x.Cloud.Any(t=>checking.Contains(t)||portalOpen.Contains(t)||submitting.Contains(t)) &&
             CleanPolicy.Eligible(x,U.Now).Any());
