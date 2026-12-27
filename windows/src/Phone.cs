@@ -256,8 +256,9 @@ static class PhoneActions {
         var cfg=e.Data;string op=req.S("op"),key=req.S("key"),message="已同步电脑";
         var p=cfg.Accounts.SingleOrDefault(z=>z.Id==req.S("account"));
         if(op=="pauseAll"){cfg.Paused=!cfg.Paused;e.Save();}
+        else if(op=="scan"){await e.ScanLocal();}
         else if(op!="pair"){
-            if(new[]{"run","scan","order","choose","ignore"}.Contains(op)){
+            if(new[]{"run","order","choose","ignore"}.Contains(op)){
                 p=e.Runner(p??e.Selected);
                 if(op=="run")p=await e.RefreshRunner(p);
             }
@@ -265,7 +266,7 @@ static class PhoneActions {
             var job=p.Queue.SingleOrDefault(j=>j.Key()==key);
             var r=p.Plans.SingleOrDefault(x=>x.Id==key&&!x.Finished);
             switch(op){
-                case "refresh":case "scan":await e.Refresh(p.Home,op=="scan");break;
+                case "refresh":await e.Refresh(p.Home);break;
                 case "ignore":case "choose":
                     if(job==null)throw new Rule("请刷新队列");
                     if(op=="ignore")job.Ignore(!job.Ignored);else if(!job.Ignored)job.Checked=True(req,"value");

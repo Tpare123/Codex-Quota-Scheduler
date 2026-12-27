@@ -45,3 +45,4 @@ release/
 **/__pycache__/
 **/.venv/
 **/.vs/
+**/调度器数据-*/

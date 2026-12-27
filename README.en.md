@@ -36,12 +36,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.11.0 | Requirements |
+| Platform | Stable v1.12.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/CodexQuotaScheduler-1.12.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/CodexQuotaScheduler-1.12.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 <details>
 <summary>How do I verify a download and keep my settings?</summary>
@@ -49,8 +49,8 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 In PowerShell, run the line for the file you downloaded from its containing folder.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.12.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.12.0-Android.apk
 ```
 
 Compare the entire digest with the matching filename in that release’s checksum file, ignoring letter case. Stop if it differs. On Windows, exit the tray app and extract the full ZIP into a new folder. Verify it before changing shortcuts. On Android, install over the existing app. If signatures conflict, check the source first. Uninstalling can erase local records.
@@ -118,7 +118,9 @@ Stay signed in to the original account and keep the app running. The controls wo
 
 Tap the GitHub icon → 检查更新. The app checks stable releases on request. Download and install manually. If GitHub rate-limits the check, retry later or visit the [latest release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest). Exit the Windows tray app before updating. Install the newer Android APK with the same signing key over the existing app.
 
-**v1.11.0 coverage** · Windows passed 181 checks. Android passed 270 page, viewport and theme combinations. The release APK paired by manual address with an isolated Windows test service on an Android 16 emulator. Queue sync, reordering, ignoring and reconnection worked. Automatic discovery did not find the PC in the emulator. Physical phone discovery and quota-consuming resumes with real accounts remain unverified for this release.
+Windows prefers a private data folder beside the executable on a writable non-system drive. In Preferences, select 更改位置 (change location) or 恢复默认 (restore default), exit from the tray and relaunch. Migration verifies the copy and keeps the original. Never share the data folder, which includes login data. Codex keeps its own directories. Android uses private app storage.
+
+Windows passed 185 checks and 15 phone integration checks. Android passed 270 UI combinations and an emulator upgrade. Windows is unsigned. Android is signed. Physical LAN discovery and live quota-consuming resumes were not tested.
 
 On one HONOR phone running Android 16, v1.9.0 detected v1.9.1. After an in-place upgrade, history remained available, quota sync worked and the new build reported it was up to date. More device, WebView and account coverage is welcome.
 

@@ -71,7 +71,7 @@ function queue(){
  const a=runner();
  return row('<h1>续跑队列</h1>',btn('重新扫描','scan'))+(!a?.pc?empty('pc','连接工作电脑','续跑需要访问电脑上的 Codex 工程。',btn('配对电脑','pair','primary')):
  !a.queue.length?empty('queue','暂无中断任务','只显示最后一轮因额度耗尽而停止的任务。'):
- '<p class="sub">执行账号 · '+esc(mask(a))+'。电脑队列由各账号共享，额度不足即停止。拖动手柄可排序。</p><div class="foot">'+actions(btn('按顺序安排','batch','primary'),btn('只选勾选项','checked'))+'</div><div id="sort">'+a.queue.map((t,i)=>'<article data-key="'+esc(t.key)+'" class="card '+(t.ignored?'fade':'')+'"><div class="row"><input aria-label="选择" type=checkbox data-key="'+esc(t.key)+'" '+(t.checked?'checked ':'')+(t.ignored?'disabled':'')+'><div style="flex:1"><h3>'+(i+1)+'　'+esc(t.title)+'</h3><small>'+esc(t.model)+' · '+Q.stamp(t.updated)+'</small></div><button class="grip" aria-label="调整顺序">'+svg('drag')+'</button></div><div class="foot">'+actions(btn(t.ignored?'恢复':'忽略','ignore','',t.key),btn('上移','up','',t.key),t.ignored?'':btn('定时','timed','',t.key)+btn('继续','resume','',t.key))+'</div></article>').join('')+'</div>');
+ '<p class="sub">执行账号 · '+esc(mask(a))+'。扫描电脑本地会话，切换查看账号不影响队列，额度不足即停止。拖动手柄可排序。</p><div class="foot">'+actions(btn('按顺序安排','batch','primary'),btn('只选勾选项','checked'))+'</div><div id="sort">'+a.queue.map((t,i)=>'<article data-key="'+esc(t.key)+'" class="card '+(t.ignored?'fade':'')+'"><div class="row"><input aria-label="选择" type=checkbox data-key="'+esc(t.key)+'" '+(t.checked?'checked ':'')+(t.ignored?'disabled':'')+'><div style="flex:1"><h3>'+(i+1)+'　'+esc(t.title)+'</h3><small>'+esc(t.model)+' · '+Q.stamp(t.updated)+'</small></div><button class="grip" aria-label="调整顺序">'+svg('drag')+'</button></div><div class="foot">'+actions(btn(t.ignored?'恢复':'忽略','ignore','',t.key),btn('上移','up','',t.key),t.ignored?'':btn('定时','timed','',t.key)+btn('继续','resume','',t.key))+'</div></article>').join('')+'</div>');
 }
 function logs(){
  const entries=state.accounts.flatMap(x=>x.logs.map((r,i)=>({...r,x,i}))).sort((l,r)=>(r.actual||r.checked)-(l.actual||l.checked));
@@ -79,11 +79,11 @@ function logs(){
 }
 function prefs(){
  const clean=a?.clean;
- return '<h1>偏好设置</h1>'+title('账号与设备')+card(line('账号管理',state.accounts.length+' 个账号，独立保存任务和偏好',btn('管理','accounts'))+line('工作电脑',state.pc?'已配对 · '+esc(state.pc):'通过可信局域网连接',btn(state.pc?'管理':'配对','pair'))+line('隐藏账号信息',state.privacy?'已开启':'显示账号名称',btn(state.privacy?'关闭':'开启','privacy')))+
+ return '<h1>偏好设置</h1><p class="sub">本机记录和登录资料保存在 Android 应用私有空间。电脑端数据位置可在 Windows 偏好设置中更改。</p>'+title('账号与设备')+card(line('账号管理',state.accounts.length+' 个账号，独立保存任务和偏好',btn('管理','accounts'))+line('工作电脑',state.pc?'已配对 · '+esc(state.pc):'通过可信局域网连接',btn(state.pc?'管理':'配对','pair'))+line('隐藏账号信息',state.privacy?'已开启':'显示账号名称',btn(state.privacy?'关闭':'开启','privacy')))+
  title('调度')+card((a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.11.0',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.12.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -200,7 +200,7 @@ function settings(op){
  if(op==='about')sheet('关于额度调度器','<p class="details">独立工具，与 OpenAI 无从属关系。激活会发出请求，无法增加或提前重置套餐额度。\n\n手机通过独立官网窗口登录。登录和官网内容不会发送到第三方服务。配对后电脑仅处理调度器指令。\n\n电脑关机时只能执行已在官网确认的云端任务。浏览器改版或账号登录过期时，打开官网重新核验。\n\nAndroidX WebKit 等组件使用 Apache 2.0 许可。</p>');
 }
 function findTask(key){const [id,k]=key.split('/'),x=account(id);return [x,x?.tasks.find(t=>t.id===k)]}
-function details(id){let [key,i]=id.split('/'),x=account(key),t=x.logs[i],job=x.tasks.find(v=>v.id===t.id&&v.source==='cloud'&&v.archived&&!v.removed&&v.due===t.due);sheet('执行详情','<p class="details">'+esc([t.title,mask(x),t.source==='cloud'?'ChatGPT 云端':'电脑本地',t.model||'', '计划时间　'+Q.stamp(t.due),'执行时间　'+(t.actual?new Date(t.actual).toLocaleString():'官网未提供'),'核验时间　'+Q.stamp(t.checked),t.result].join('\n'))+'</p>'+(job?actions(btn('官网查看','viewHistory','',x.id+'/'+job.id)):'') )}
+function details(id){let [key,i]=id.split('/'),x=account(key),t=x.logs[i],job=x.tasks.find(v=>v.id===t.id&&v.source==='cloud'&&v.archived&&!v.removed&&v.due===t.due);sheet('执行详情','<p class="details">'+esc([t.title,mask(x),t.source==='cloud'?'ChatGPT 云端':'电脑本地',t.model||'', '计划时间　'+Q.stamp(t.due),t.actual>0?'实际执行　'+new Date(t.actual).toLocaleString():'',t.ended>0?'完成时间　'+new Date(t.ended).toLocaleString():'',t.checked?(t.source==='cloud'?'核验时间　':'记录时间　')+Q.stamp(t.checked):'',t.result].filter(Boolean).join('\n'))+'</p>'+(job?actions(btn('官网查看','viewHistory','',x.id+'/'+job.id)):'') )}
 function bridge(){if(!native)throw Error('此操作需要 Android 客户端');if(busy)throw Error('请等当前操作完成')}
 function portal(x,mode,t,background=false){
  bridge();if(!x)return accounts();
@@ -306,7 +306,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.11.0';
+const version=native?.version?.()||'1.12.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+
@@ -352,7 +352,7 @@ function run(op,id){
    bridge();$('[data-op="checkRelease"]').disabled=true;
    $('#releaseState').textContent='正在查询 GitHub 正式版…';$('#download').innerHTML='';
    return native.checkRelease();
- case 'refresh':return a?.pc?pc('refresh'):portal(a,'sync',null,true);
+ case 'refresh':if(tab==='queue'&&state.pc)return pc('scan',runner());return a?.pc?pc('refresh'):portal(a,'sync',null,true);
  case 'new':return newEditor(target||a);
  case 'edit':if(t.pending)throw Error('请先核验提交结果');return newEditor(x,t);
  case 'set':{
@@ -394,7 +394,7 @@ function run(op,id){
  case 'connect':return pc('pair',null,{host:$('#host').value.trim()});
  case 'disconnect':native?.unpair();state.pc='';for(const x of state.accounts){delete x.pc;x.queue=[];x.tasks=x.tasks.filter(t=>t.source==='cloud')}save();go('prefs');break;
  case 'activate':if(!a.pc){newEditor(a);const d=new Date(Q.round(Date.now()+300000));editor.date=Q.date(d);editor.clock=Q.time(d);drawEditor();return toast('未配对电脑，可创建 5 分钟后的云端任务')}return pc('activate');
- case 'scan':return pc(op,runner());case 'pauseAll':return pc(op);
+ case 'scan':return state.pc?pc(op,runner()):findPC();case 'pauseAll':return pc(op);
  case 'timed':case 'batch':case 'checked':return newEditor(runner(),null,id||op);
  case 'resume':return sheet('继续工程','<p>将使用电脑当前登录的账号，在原工作区写入并消耗额度。额度用尽或遇到授权请求时停止。</p>'+btn('继续此任务','run','primary wide foot',id));
  case 'run':case 'ignore':return pc(op,runner(),{key:id});

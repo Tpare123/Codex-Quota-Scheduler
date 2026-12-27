@@ -61,9 +61,22 @@ partial class Engine
     }
     // Credentials never leave their Codex home. Account selection is just a display filter.
     public Profile Runner(Profile view){
-        return Data.Accounts.FirstOrDefault(a=>Online(a)&&String.Equals(a.Home,Config.DefaultHome(),StringComparison.OrdinalIgnoreCase))
-            ?? Data.Accounts.FirstOrDefault(a=>Online(a)&&String.Equals(a.Home,view.Home,StringComparison.OrdinalIgnoreCase))
-            ?? Data.Accounts.FirstOrDefault(Online) ?? view;
+        var local=Data.Accounts.Where(a=>String.Equals(a.Home,Config.DefaultHome(),StringComparison.OrdinalIgnoreCase)).ToList();
+        return local.FirstOrDefault(Online) ?? local.FirstOrDefault() ?? Data.Accounts.FirstOrDefault(Online) ?? Data.Accounts.FirstOrDefault() ?? view;
+    }
+    public async Task ScanLocal(){
+        var owner=Runner(Selected);
+        var home=owner.Home;
+        if(String.IsNullOrWhiteSpace(home))throw new Rule("未设置 Codex 本地目录");
+        if(!Working.Add(home))throw new Rule("正在同步，请稍后重新扫描");
+        try{
+            Changed();
+            var cli=Data.Cli;
+            var list=await Task.Run(()=>{
+                using(var w=new Wire(Client.Find(cli),home,CancellationToken.None))return w.Scan();
+            });
+            if(Data.Accounts.Contains(owner)){Merge(owner,list);Save();}
+        }finally{Working.Remove(home);Changed();}
     }
     public async Task<Profile> RefreshRunner(Profile view){
         var home=Runner(view).Home;

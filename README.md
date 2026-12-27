@@ -36,12 +36,12 @@
 
 ## 下载与安装
 
-| 平台 | 正式版 v1.11.0 | 使用条件 |
+| 平台 | 正式版 v1.12.0 | 使用条件 |
 | --- | --- | --- |
-| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/CodexQuotaScheduler-1.11.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
+| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/CodexQuotaScheduler-1.12.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/CodexQuotaScheduler-1.12.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.11.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.12.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
 
 <details>
 <summary>如何校验下载文件并保留现有设置？</summary>
@@ -49,8 +49,8 @@
 在 Windows 下载目录打开 PowerShell，按实际文件名执行下列命令。下载了哪个包就检查哪一行。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.11.0-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.12.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.12.0-Android.apk
 ```
 
 将输出与同一版本校验表中同名文件的完整摘要比对，忽略字母大小写。不一致时先停止安装。升级 Windows 版前从托盘退出，完整解压到新目录，验证后再切换快捷方式。Android 请直接覆盖安装。若系统提示签名冲突，先核对包来源，避免卸载导致本机记录丢失。
@@ -118,7 +118,9 @@ Windows 和 Android 都可以在任务卡片上操作。保持原账号登录，
 
 点右上角 GitHub 图标 →「检查更新」。只查询正式版，下载和安装由你决定。GitHub 限流时可稍后重试或直接看[最新版本](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest)。Windows 更新前从托盘退出，Android 使用同签名 APK 覆盖安装。
 
-**v1.11.0 验证范围** · Windows 通过 181 项检查，Android 通过 270 项页面、尺寸和主题组合检查。正式 APK 在 Android 16 模拟器上通过手动地址配对、队列同步、排序、忽略和重连测试。电脑端使用隔离测试服务。模拟器自动搜索未找到电脑，本版尚未验证真机局域网自动发现，也未用真实账号执行耗额续跑。
+Windows 在可写的非系统盘程序目录下优先使用独立数据文件夹。在「偏好设置」中选「更改位置」或「恢复默认」，从托盘退出再启动即可迁移。迁移会校验副本并保留原目录。请勿分享含登录资料的数据文件夹。Codex 自身的目录保持原位。Android 使用应用私有存储。
+
+Windows 通过 185 项检查和 15 项手机联动检查。Android 通过 270 项界面组合检查及模拟器覆盖升级。Windows 未签名，Android 已签名。本次未测试真机自动发现或真实耗额续跑。
 
 v1.9.1 在一台荣耀 Android 16 真机上验证了从 v1.9.0 发现新版、覆盖安装、保留执行记录、重新同步额度及识别已是最新版。其他机型、WebView 和账号类型仍需要更多反馈。
 

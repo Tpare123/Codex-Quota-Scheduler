@@ -423,8 +423,23 @@ partial class MainWin : Window
 #endif
         win.ShowDialog();
     }
+    void ChooseStorage(bool reset){
+        try{
+            string folder;
+            if(reset)folder=Storage.DefaultParent();
+            else using(var dialog=new F.FolderBrowserDialog{Description="选择保存位置，将新建专属数据目录，保留原件"}){
+                if(dialog.ShowDialog()!=F.DialogResult.OK)return;
+                folder=dialog.SelectedPath;
+            }
+            Storage.Request(folder);
+            Toast("已设置。请从托盘退出并重新打开，启动时迁移数据并保留原件。");
+        }catch(Exception ex){Toast(ex.Message);}
+    }
     void Settings()
     {
+        Add(Box(V(Txt("数据存储",16,Ink,true),Pad(Txt(U.Root,12,Muted),0,6),
+            Pad(H(Btn("打开目录",()=>Desk.Open(U.Root)),Pad(Btn("更改位置",()=>ChooseStorage(false)),8),Pad(Btn("恢复默认",()=>ChooseStorage(true)),8)),0,8),
+            Pad(Txt("更改后请从托盘退出并重启。将复制并核验原数据，旧目录保留。",12,Muted),0,6))));
         var owner = p;
         if(cfg.Accounts.Contains(owner))Add(Box(Row(V(Txt("官网任务自动清理",16,Ink,true),
             Pad(Txt(owner.DisplayName()+"   ·   "+owner.Cleanup.Label(),13,Muted),0,6)),

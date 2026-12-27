@@ -289,13 +289,13 @@ partial class MainWin : Window
         line("执行账号",x.Account!=""?x.Account:owner.AccountStamp());
         line("任务名称",x.Title==""?x.What:x.Title);
         line("计划时间",x.Due>0?ExactTime(x.Due):x.Source=="本机 · 手动"?"手动触发":"未知");
-        line("实际执行",ExactTime(x.Started));
-        line("完成时间",x.Running?"正在执行":ExactTime(x.Ended));
+        if(x.Started>0) line("实际执行",ExactTime(x.Started));
+        if(x.Ended>0 || x.Running) line("完成时间",x.Running?"正在执行":ExactTime(x.Ended));
         if(x.Ended>0 && x.Started>0) line("执行用时",Math.Max(0,x.Ended-x.Started)+" 秒");
-        if(x.Started==0 || x.Source.StartsWith("云端")) line("记录时间",ExactTime(x.At));
+        if(x.Started==0 || x.Source.StartsWith("云端")) line(x.Source.StartsWith("云端")?"核验时间":"记录时间",ExactTime(x.At));
         if(x.Model!="") line("执行模型",x.Model);
         if(x.Input+x.Output>0) line("Token 用量","输入 "+x.Input+"   /   输出 "+x.Output);
-        panel.Children.Add(Pad(Box(V(Txt("执行详情",13,Muted),Pad(Txt(x.Detail,13,x.Failed?Red:Ink),0,6)),Pale,14,9,false),0,12));
+        panel.Children.Add(Pad(Box(V(Txt("执行详情",13,Muted),Pad(Txt(x.Detail.Replace("额度变化未知。","未核实额度变化。"),13,x.Failed?Red:Ink),0,6)),Pale,14,9,false),0,12));
         var win=Dialog("执行记录详情",panel,550);
         var close=Primary("关闭",win.Close);close.IsCancel=true;
         panel.Children.Add(Pad(close,0,16));

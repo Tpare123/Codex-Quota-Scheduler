@@ -83,7 +83,7 @@ partial class MainWin : Window
         var acct = Btn("", Accounts, "#1A2F4C");
         acct.Content = V(Txt("账号管理     ⇄", 11, "#ABBFDE"), Pad(account, 0, 7), Pad(footer, 0, 5));
         acct.HorizontalContentAlignment = HorizontalAlignment.Left;
-        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.11.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
+        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.12.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
         DockPanel.SetDock(bottom, Dock.Bottom);
         side.Children.Add(bottom);
         nav = Pad(V(), 13, 0, 13);
@@ -107,7 +107,7 @@ partial class MainWin : Window
             e.SelectProfile(selected, false);
             Go(page);
         };
-        refreshAccount=Btn("刷新",async()=>await e.Refresh(p.Home,true,true));
+        refreshAccount=Btn("刷新",async()=>{if(page==2)await ScanLocal();else await e.Refresh(p.Home,true,true);});
         var head = Pad(V(Row(Row(picker, Pad(Btn("管理账号", Accounts), 8)),
                              Pad(H(clock, Pad(ProjectButton(),10), Pad(refreshAccount,8)),16)),
                          Pad(Row(header, sub),0,13)),0,0,0,13);
@@ -323,8 +323,8 @@ partial class MainWin : Window
         bool hasAccounts=cfg.Accounts.Count!=0;
         refreshAccount.IsEnabled=picker.IsEnabled=hasAccounts;
         picker.ItemsSource = hasAccounts ? cfg.Accounts.Select(AccountLabel).ToArray() : new[]{"暂无已保存的账号"};
-        picker.SelectedIndex = hasAccounts ? cfg.Accounts.IndexOf(page==2?e.Runner(p):p) : 0;
-        picker.IsEnabled=hasAccounts && page!=2;
+        picker.SelectedIndex = hasAccounts ? cfg.Accounts.IndexOf(p) : 0;
+        picker.IsEnabled=hasAccounts;
         picker.ToolTip = AccountLabel(p) + " · 选择账号只切换管理视图";
         loadingPicker = false;
         refreshForm = null;

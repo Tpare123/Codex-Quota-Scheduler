@@ -39,6 +39,10 @@ partial class MainWin
         plan.CheckedOnly=only;
         return plan;
     }
+    async System.Threading.Tasks.Task ScanLocal(){
+        try {await e.ScanLocal();}
+        catch(Exception ex){Toast(U.Err(ex));}
+    }
     void QueuePage()
     {
         var owner=e.Runner(p);
@@ -49,7 +53,7 @@ partial class MainWin
             if(plan.Batch.Count>0)EditPlan(plan,null,owner);
         });
         schedule.IsEnabled=allowed>0;
-        var scan=Btn("重新扫描",async()=>await e.Refresh(owner.Home,true));
+        var scan=Btn("重新扫描",async()=>await ScanLocal());
         scan.IsEnabled=!e.Busy(owner);
         Add(Row(V(Txt(selected>0?"已勾选 "+selected+" 项":"可续跑 "+allowed+" 项    ·    已忽略 "+(owner.Queue.Count-allowed)+" 项",14,Ink,true),
                   Pad(Txt(selected>0?"默认只安排勾选项，可在排程窗口改为全部。":"未勾选时安排全部未忽略的任务。",12,Muted),0,4)),
@@ -64,7 +68,7 @@ partial class MainWin
             client.Foreground=B(running?Teal:Ink);
         });
         Add(Box(V(client,
-            Pad(Txt("执行账号 · "+owner.DisplayName()+"　额度不足即停止。客户端未启动时仅尝试轻量激活。",12,Muted),0,4)),Soft,12,10,false),12);
+            Pad(Txt("扫描本机 Codex · 执行时使用当前登录 "+(e.Online(owner)?owner.DisplayName():"（执行前核验）")+"　额度不足即停止。客户端未启动时仅尝试轻量激活。",12,Muted),0,4)),Soft,12,10,false),12);
         if(owner.Queue.Count==0)
         {
             Add(Box(Txt(e.Busy(owner)?"正在扫描…":"没有因额度耗尽而中断的任务。",14,Muted),"White",24));
@@ -191,7 +195,7 @@ partial class MainWin
             timer.Stop();
             foreach(var c in cards)c.RenderTransform=Transform.Identity;
             Panel.SetZIndex(card,0);card.BorderBrush=B(Line);card.Background=B(item.Ignored?"#EDF0F4":"White");
-            if(!a.Canceled && p==owner && page==2 && body.Children.Contains(card) &&
+            if(!a.Canceled && e.Runner(p)==owner && page==2 && body.Children.Contains(card) &&
                 owner.Queue.IndexOf(item)==from && MoveQueue(owner,item,to))e.Save();
             from=-1;
         };
@@ -202,7 +206,7 @@ partial class MainWin
             if(!MoveQueue(owner,item,dest))return;
             a.Handled=true;e.Save();
             Dispatcher.BeginInvoke(new Action(()=>{
-                if(page!=2 || p!=owner)return;
+                if(page!=2 || e.Runner(p)!=owner)return;
                 var next=body.Children.OfType<Border>().SelectMany(c=>FindGrips(c)).ElementAtOrDefault(dest);
                 if(next!=null){next.Focus();next.BringIntoView();}
             }),DispatcherPriority.Loaded);

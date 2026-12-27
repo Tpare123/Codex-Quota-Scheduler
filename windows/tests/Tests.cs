@@ -55,6 +55,7 @@ class Tests
             object result = new {};
             if (m.Get("id") == null)
                 continue;
+            if(File.Exists(Flag("offline-scan")) && method.StartsWith("account/"))throw new Exception("login probe during scan");
             string user = File.ReadAllText(Flag("account"));
             if (method == "account/read")
                 result = new { account = new { type = "chatgpt", email = "probe@invalid" }, userId = user };
@@ -340,8 +341,21 @@ class Tests
                 queueOwner.Queue.First().Ignore(false);
                 Ok(Engine.Pick(queueOwner,batch).Count==2,"restore keeps original priority");
                 var engine = new Engine(c);
+                var oldDir=Path.Combine(U.Root,"storage-fixture");
+                Directory.CreateDirectory(oldDir);
+                File.WriteAllText(Path.Combine(oldDir,"sample"),"中文");
+                var moved=Storage.Transfer(oldDir,U.Root);
+                Ok(File.ReadAllText(Path.Combine(moved,"sample"))=="中文"&&Directory.Exists(oldDir),"verified storage transfer preserves original");
+                Ok(Storage.Transfer(oldDir,U.Root)!=moved,"existing storage target not overwritten");
+                bool nested=false;
+                try{Storage.Transfer(oldDir,oldDir);}catch(Rule){nested=true;}
+                Ok(nested,"nested destination rejected");
                 engine.DesktopRunning=()=>true;
                 File.WriteAllText(Flag("account"), "a");
+                File.WriteAllText(Flag("offline-scan"),"");
+                await engine.ScanLocal();
+                Ok(profile.Queue.Count==1 && !engine.Online(profile),"local queue scans without login or quota");
+                File.Delete(Flag("offline-scan"));
                 await engine.Refresh(site, true, true);
                 Ok(engine.Online(profile) && !now.Enabled && !File.Exists(Flag("sent")), "expired run skipped");
                 var j = profile.Queue.Single();

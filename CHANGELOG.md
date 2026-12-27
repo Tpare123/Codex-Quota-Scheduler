@@ -2,6 +2,20 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.12.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.12.0) · 2026-12-27
+
+Windows 续跑页可切换查看账号。扫描读取本机 Codex 会话，无需登录，执行时仍使用当前登录账号。两端仅在有实际时间时显示开始和完成时间。
+
+Windows 在可写的非系统盘程序目录下优先使用独立数据文件夹。在「偏好设置」中选「更改位置」或「恢复默认」，从托盘退出再启动即可迁移。迁移会校验副本并保留原目录。请勿分享含登录资料的数据文件夹。Codex 自身的目录保持原位。Android 使用应用私有存储。
+
+Windows account selection is independent of local Codex scans. Scanning works signed out. Execution uses the active login. Both apps hide missing start and finish times.
+
+Windows prefers a private data folder beside the executable on a writable non-system drive. In Preferences, select 更改位置 (change location) or 恢复默认 (restore default), exit from the tray and relaunch. Migration verifies the copy and keeps the original. Never share the data folder, which includes login data. Codex keeps its own directories. Android uses private app storage.
+
+Windows 通过 185 项检查和 15 项手机联动检查。Android 通过 270 项界面组合检查及模拟器覆盖升级。Windows 未签名，Android 已签名。本次未测试真机自动发现或真实耗额续跑。
+
+Windows passed 185 checks and 15 phone integration checks. Android passed 270 UI combinations and an emulator upgrade. Windows is unsigned. Android is signed. Physical LAN discovery and live quota-consuming resumes were not tested.
+
 ## [v1.11.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.11.0) · 2026-12-26
 
 - 同一 Codex 目录下的账号共享续跑队列、排序和忽略状态。立即续跑和新建的指定会话续跑计划使用执行时电脑上的登录账号。额度不足即停，保留队列。旧计划仍绑定原账号。
