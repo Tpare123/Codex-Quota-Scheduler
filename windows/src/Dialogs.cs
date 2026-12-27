@@ -441,6 +441,8 @@ partial class MainWin : Window
             Pad(H(Btn("打开目录",()=>Desk.Open(U.Root)),Pad(Btn("更改位置",()=>ChooseStorage(false)),8),Pad(Btn("恢复默认",()=>ChooseStorage(true)),8)),0,8),
             Pad(Txt("更改后请从托盘退出并重启。将复制并核验原数据，旧目录保留。",12,Muted),0,6))));
         var owner = p;
+        Add(Box(Row(V(Txt("激活聊天清理",16,Ink,true),Pad(Txt("全部账号或勾选账号 · 仅删除已核实的单次激活聊天",12,Muted),0,6)),
+            Btn("选择账号",ChatPicker,Soft,Blue))));
         if(cfg.Accounts.Contains(owner))Add(Box(Row(V(Txt("官网任务自动清理",16,Ink,true),
             Pad(Txt(owner.DisplayName()+"   ·   "+owner.Cleanup.Label(),13,Muted),0,6)),
             Btn("自动清理",()=>CleanupSettings(owner),Soft,Blue))));

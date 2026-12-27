@@ -16,7 +16,7 @@ The interface is in Simplified Chinese. This guide includes the labels you'll se
 *Android previews with synthetic data. Select an image to enlarge it.*
 
 
-In Preferences, open the website cleanup settings to run a chat cleanup or enable automatic permanent deletion per account (off by default). Only locally verified, completed one-time activations are eligible. The loaded sidebar entry, task ID, exact prompt and sole reply “1” must match. Additional messages, missing proof or an unexpected menu or dialog cause a skip. Avoid editing those chats during cleanup. Keep the app running and Android in the foreground. Deletion is irreversible. Task retention and local history are independent.
+**Clean up multiple accounts**　Open Preferences → Activation chat cleanup → Select accounts. Select all or choose individual accounts and confirm once. Each profile is verified separately. Only loaded sidebar entries for completed one-time activations with local creation proof qualify. The app checks the task ID, original prompt and sole reply “1”, and clears the option to delete files. Recurring tasks, follow-ups and uncertain matches are skipped. Deletion is permanent. Avoid editing these chats during cleanup. Candidate counts reflect local tasks. Verify submitted requests on ChatGPT. Automatic deletion remains opt-in per account.
 
 ## Your quota resets at 22:20. What happens next?
 
@@ -39,12 +39,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.13.0 | Requirements |
+| Platform | Stable v1.14.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.13.0/CodexQuotaScheduler-1.13.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.13.0/CodexQuotaScheduler-1.13.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/CodexQuotaScheduler-1.14.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/CodexQuotaScheduler-1.14.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.13.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 <details>
 <summary>How do I verify a download and keep my settings?</summary>
@@ -52,8 +52,8 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 In PowerShell, run the line for the file you downloaded from its containing folder.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.13.0-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.13.0-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.14.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.14.0-Android.apk
 ```
 
 Compare the entire digest with the matching filename in that release’s checksum file, ignoring letter case. Stop if it differs. On Windows, exit the tray app and extract the full ZIP into a new folder. Verify it before changing shortcuts. On Android, install over the existing app. If signatures conflict, check the source first. Uninstalling can erase local records.

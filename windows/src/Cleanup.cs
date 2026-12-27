@@ -71,7 +71,7 @@ partial class MainWin
     }
     async void CleanupTick()
     {
-        if(preview||quitting||cleaning!=null||U.Now<nextSweep)return;
+        if(preview||quitting||batchChats||cleaning!=null||U.Now<nextSweep)return;
         nextSweep=U.Now+60;
         var chat=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.DeleteChats&&U.Now-x.Cleanup.ChatCheck>=600&&
             x.Cloud.Any(v=>CleanPolicy.ChatCandidate(x,v))&&!x.Cloud.Any(v=>checking.Contains(v)||portalOpen.Contains(v)||submitting.Contains(v)));

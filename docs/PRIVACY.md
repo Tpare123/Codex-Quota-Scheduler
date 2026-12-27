@@ -26,6 +26,6 @@ Windows prefers a private data folder beside the executable on a writable non-sy
 
 ## 激活聊天 / Activation chats
 
-在「偏好设置 → 官网任务自动清理」（Android 为「官网自动清理 → 修改」）中选择立即清理，或按账号开启自动永久删除。默认关闭。仅处理本机有创建凭据的已完成单次任务，检查最近侧栏已加载的聊天、完整任务编号、激活指令与唯一回复「1」。缺少凭据、继续聊过、菜单或确认框不匹配时跳过。请勿在清理期间同时编辑相关聊天。自动检查需要应用运行，手机需在前台。删除无法恢复，官网定时任务保留策略和本机执行记录独立。
+**一键清理多个账号**　进入「偏好设置 → 激活聊天清理 → 选择账号」，默认全选，也可清空后勾选。核对名单并确认一次，程序会分别验证各账号。仅处理当前设备有创建凭据、官网侧栏已加载、已完成的单次激活聊天。程序核对任务编号、原始指令和唯一回复「1」，取消勾选同时删除文件。无法验证、重复任务和有后续聊天的会话均跳过。永久删除无法恢复。清理期间请勿编辑相关聊天。已提交数量以官网回读为准，候选数量来自本机任务记录。单账号自动清理仍需独立启用。
 
-In Preferences, open the website cleanup settings to run a chat cleanup or enable automatic permanent deletion per account (off by default). Only locally verified, completed one-time activations are eligible. The loaded sidebar entry, task ID, exact prompt and sole reply “1” must match. Additional messages, missing proof or an unexpected menu or dialog cause a skip. Avoid editing those chats during cleanup. Keep the app running and Android in the foreground. Deletion is irreversible. Task retention and local history are independent.
+**Clean up multiple accounts**　Open Preferences → Activation chat cleanup → Select accounts. Select all or choose individual accounts and confirm once. Each profile is verified separately. Only loaded sidebar entries for completed one-time activations with local creation proof qualify. The app checks the task ID, original prompt and sole reply “1”, and clears the option to delete files. Recurring tasks, follow-ups and uncertain matches are skipped. Deletion is permanent. Avoid editing these chats during cleanup. Candidate counts reflect local tasks. Verify submitted requests on ChatGPT. Automatic deletion remains opt-in per account.

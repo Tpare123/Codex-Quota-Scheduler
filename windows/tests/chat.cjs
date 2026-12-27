@@ -23,6 +23,20 @@ const tag='SQ-123456ABCD',title='只回复数字 1。不要调用工具。 ['+ta
  }
  await page.setContent(body+dialog);assert.equal(await step('confirm',{id:id+'1'}),'skip');assert.equal(await step('confirm',{tag:'SQ-AAAAAAAAAA'}),'skip');
  assert.equal(await step('confirm'),'ok');assert.equal(await page.evaluate(()=>window.hit),true);
+ const task=body.split('<main>')[0]+'<main><div data-transcript-key="assistant-message-0" data-turn-response="answer"><div data-final-response data-chatgpt-assistant-response data-content-search-unit-key="assistant"><button>'+title+'</button><div data-response-body><div data-response-annotation-conversation="'+id.slice(3)+'">1</div></div></div></div></main>';
+ const withFiles=dialog.replace('<strong>','<button role="checkbox" aria-checked="true" onclick="this.setAttribute(&quot;aria-checked&quot;,&quot;false&quot;)">同时删除在此聊天中上传或创建的文件</button><strong>').replace('>删除</button>','>删除聊天</button>');
+ await page.setContent(task+withFiles);
+ assert.equal(await step('confirm'),'skip');assert.equal(await step('protect'),'ok');assert.equal(await step('confirm'),'ok');
+ for(const bad of [task.replace('</main>','<div data-transcript-key="user">extra</div></main>'),task.replace(id.slice(3)+'">1','foreign">1'),task.replace('>1<','>12<'),task.replace('</main>','<div data-user-message>other</div></main>')]){
+   await page.setContent(bad+dialog);assert.equal(await step('confirm'),'skip');
+ }
+ const hydrated=task.replace('<main>','<main><button data-chat-title-menu>'+title+'</button>');
+ await page.setContent(hydrated);
+ assert.equal(await step('open'),'ok');
+ await page.evaluate(d=>{document.querySelector('[data-final-response] button').innerText='运行历史记录';document.body.insertAdjacentHTML('beforeend',d)},dialog);
+ assert.equal(await step('confirm'),'ok');
+ await page.setContent(hydrated.replace('<button>'+title,'<button>运行历史记录')+dialog);
+ assert.equal(await step('confirm'),'skip');
  console.log('PASS shared chat guard: history, exact pair, unexpected replies, extra messages, attachments, branches, tag, menu, dialog and route');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

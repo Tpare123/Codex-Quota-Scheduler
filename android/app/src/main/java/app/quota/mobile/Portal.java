@@ -296,11 +296,15 @@ final class Portal {
         host.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         list();
     }
+    int chatAttempts;
     void chat(int stage,String path){
-        String action=new String[]{"find","open","request","confirm"}[stage];
-        if(!at(page,BASE+path)){finish("skip","");return;}
+        String action=new String[]{"find","open","request","protect","confirm"}[stage];
+        if(!at(page,BASE+path)){
+            if(stage<2&&chatAttempts++<20){later(450,()->chat(stage,path));return;}
+            finish("skip","");return;
+        }
         String wide="(()=>{const m=document.querySelector('meta[name=viewport]');if(m)m.content='width=1160,initial-scale=0.32'})();";
-        if(stage<2)js(page,wide,v->later(900,()->chatStep(stage,path,action)));
+        if(stage==0)js(page,wide,v->later(900,()->chatStep(stage,path,action)));
         else chatStep(stage,path,action);
     }
     void chatStep(int stage,String path,String action){
@@ -308,11 +312,18 @@ final class Portal {
         String src=chatScript+"({action:'"+action+"',tag:'"+tag+"',id:'"+path+"'})";
         js(page,src,v->{
             if(stage==0&&String.valueOf(v).matches("/c/[a-fA-F0-9-]{36}")){
-                page.loadUrl(BASE+v);later(3800,()->chat(1,String.valueOf(v)));return;
+                String target=String.valueOf(v);
+                js(page,chatScript+"({action:'visit',tag:'"+tag+"',id:'"+target+"'})",clicked->{
+                    if(!"ok".equals(clicked)){finish("skip","");return;}
+                    chatAttempts=0;later(250,()->chat(1,target));
+                });return;
             }
-            if(!"ok".equals(v)){finish("skip","");return;}
-            if(stage==3){later(2200,()->finish("chatSent",""));return;}
-            later(850,()->{if(stage==2)recheck(()->chat(3,path));else chat(2,path);});
+            if(!"ok".equals(v)){
+                if(stage<2&&chatAttempts++<42){later(480,()->chatStep(stage,path,action));return;}
+                finish("skip","");return;
+            }
+            if(stage==4){later(2200,()->finish("chatSent",""));return;}
+            later(850,()->{if(stage==3)recheck(()->chat(4,path));else chat(2,path);});
         });
     }
     void cleanup(int i){

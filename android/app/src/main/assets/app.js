@@ -80,10 +80,10 @@ function logs(){
 function prefs(){
  const clean=a?.clean;
  return '<h1>偏好设置</h1><p class="sub">本机记录和登录资料保存在 Android 应用私有空间。电脑端数据位置可在 Windows 偏好设置中更改。</p>'+title('账号与设备')+card(line('账号管理',state.accounts.length+' 个账号，独立保存任务和偏好',btn('管理','accounts'))+line('工作电脑',state.pc?'已配对 · '+esc(state.pc):'通过可信局域网连接',btn(state.pc?'管理':'配对','pair'))+line('隐藏账号信息',state.privacy?'已开启':'显示账号名称',btn(state.privacy?'关闭':'开启','privacy')))+
- title('调度')+card((a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
+ title('调度')+card(line('激活聊天清理','按账号扫描，永久删除仅回复「1」的激活聊天',btn('选择账号','pickChats'))+(a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.13.0',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.14.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -225,15 +225,28 @@ window.reserve=(accountId,taskId,due)=>{
  t.sent=true;t.pending=true;t.message='已锁定提交，请等待官网核验';save();return true;
 };
 const verdicts={blocked:'无法确认原任务或表单，已停止',deleteUnknown:'未能确认删除，已保留本机记录',tag:'编号匹配，时间未确认',unreadable:'任务内容不可读，暂停提交',failed:'官网报告执行失败',repeat:'官网显示为重复计划',past:'官网完成日期与计划不符',pausedNoTime:'官网已暂停，时间未确认',empty:'官网暂无任务',absent:'官网未找到任务',unknown:'官网未找到匹配项',network:'连接失败，请检查网络',partial:'重复规则尚未核实',ambiguous:'发现多条同编号任务',wrong:'登录账号不一致',collision:'同一时段存在其他任务',time:'计划时间不符',rule:'重复规则不符',paused:'任务已暂停',content:'任务说明已变更',found:'已核对官网时间',completed:'官网已完成',login:'请在官网登录',timeout:'官网响应超时',cancel:'已关闭官网',cleaned:'已清理官网记录'};
-let jobs=[];
-function advance(){if(!busy&&jobs.length){let [x,m,t,manual]=jobs.shift();if(m==='chat'&&(!(manual||x.deleteChats)||!Q.chats(x).includes(t)))return advance();if(state.accounts.includes(x)&&x.tasks.includes(t))portal(x,m,t);else advance()}}
+let jobs=[],chatBatch=null;
+function chatSelection(){
+ sheet('激活聊天清理','<p class="sub">只处理本机有创建凭据、已完成且仅回复「1」的单次激活。删除不可恢复。</p>'+actions(btn('全选','allChats'),btn('清空选择','noChats'))+state.accounts.map(x=>'<label class="line"><span>'+esc(mask(x))+' · 候选 '+Q.chats(x).length+' 条</span><input style="width:24px" type="checkbox" name="chatOwner" checked value="'+esc(x.id)+'"></label>').join('')+actions(btn('扫描并永久删除','confirmChats','danger')));
+}
+function chatSummary(){
+ if(!chatBatch)return;
+ const rows=chatBatch.map(row=>'<p>'+esc(mask(row.x))+' · 候选 '+row.count+' · 已提交 '+row.sent+' · 未核实 '+(row.count-row.sent)+(row.reason?' · '+esc(row.reason):'')+'</p>');
+ chatBatch=null;sheet('清理结果',rows.join('')+'<p class="sub">提交结果以官网为准。未核实的聊天已跳过。</p>'+btn('关闭','close'));
+}
+function advance(){if(!busy&&!jobs.length&&chatBatch)return chatSummary();if(!busy&&jobs.length){let [x,m,t,manual]=jobs.shift();if(m==='chat'&&(!(manual||x.deleteChats)||!Q.chats(x).includes(t)))return advance();if(state.accounts.includes(x)&&x.tasks.includes(t))portal(x,m,t);else advance()}}
 window.portalResult=r=>{
  document.body.classList.remove('syncing');busy=false;
  const x=account(r.account);if(!x)return;
  const t=x.tasks.find(t=>t.id===r.id);
  let msg=r.message||verdicts[r.code]||'尚未核实，请稍后重试';
  if(r.mode==='chat'){
-   if(['wrong','login','cancel','network','timeout'].includes(r.code))jobs=[];
+   const row=chatBatch?.find(y=>y.x===x);
+   if(row&&r.code==='chatSent')row.sent++;
+   if(['wrong','login','cancel','network','timeout','error'].includes(r.code)){
+      if(row)row.reason=msg;
+      jobs=jobs.filter(j=>j[0]!==x);
+   }
    toast(r.code==='chatSent'?'已提交聊天删除，以官网为准':r.code==='skip'?'未能安全核实聊天，已跳过':msg);
    setTimeout(advance,450);return;
  }
@@ -311,7 +324,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.13.0';
+const version=native?.version?.()||'1.14.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+
@@ -390,6 +403,18 @@ function run(op,id){
  case 'privacy':state.privacy=!state.privacy;save();render();break;
  case 'about':case 'delay':case 'clean':case 'pair':return settings(op);
  case 'saveDelay':a.delays={five:Q.delay($('#five').value),week:Q.delay($('#week').value)};save();go(tab);break;
+ case 'pickChats':if(!busy&&!chatBatch)chatSelection();break;
+ case 'allChats':case 'noChats':document.querySelectorAll('[name=chatOwner]').forEach(b=>b.checked=op==='allChats');break;
+ case 'confirmChats':{
+   const users=Array.from(document.querySelectorAll('[name=chatOwner]:checked'),b=>account(b.value)).filter(Boolean);
+   if(!users.length)return toast('请至少选择一个账号');
+   confirmAction('永久删除激活聊天？',users.map(x=>mask(x)).join('、')+' · 仅清理已核实且仅回复「1」的激活聊天。无法恢复。','batchChats',users.map(x=>x.id).join(','));break;
+ }
+ case 'batchChats':{
+   if(busy||chatBatch)break;
+   close();chatBatch=state.accounts.filter(x=>id.split(',').includes(x.id)).map(x=>({x,count:Q.chats(x).length,sent:0}));
+   jobs=chatBatch.flatMap(({x})=>Q.chats(x).map(t=>[x,'chat',t,true]));advance();break;
+ }
  case 'chatNow':confirmAction('永久删除激活聊天？','仅删除当前账号已核实的单次激活聊天，只有指定指令与回复「1」才会处理。无法恢复。','chatRun',a.id);break;
  case 'chatRun':{close();if(id!==a.id||busy)break;jobs=Q.chats(a).map(t=>[a,'chat',t,true]);if(jobs.length)advance();else toast('没有可核实的激活聊天');break}
  case 'saveClean':{let n=+$('#count').value;if(!Number.isInteger(n)||n<1||n>365)throw Error('请输入 1 到 365');a.deleteChats=$('#chatMode').value==='on';a.clean={mode:$('#mode').value,count:n};save();go(tab);break}
@@ -411,7 +436,7 @@ function run(op,id){
 function attempt(fn){try{fn()}catch(e){toast(e.message)}}
 document.addEventListener('click',e=>{if(e.target===$('#shade'))return close();const b=e.target.closest('[data-op]');if(b)attempt(()=>run(b.dataset.op,b.dataset.id||''))});
 document.addEventListener('input',()=>{if(editor)preview()});
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='kind'){readForm();editor.kind=el.value;drawEditor()}if(el.type==='checkbox')attempt(()=>pc('choose',runner(),{key:el.dataset.key,value:el.checked}))});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='kind'){readForm();editor.kind=el.value;drawEditor()}if(el.type==='checkbox'&&el.dataset.key)attempt(()=>pc('choose',runner(),{key:el.dataset.key,value:el.checked}))});
 let drag;
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.grip')){drag=e.target.closest('article');drag.setPointerCapture(e.pointerId);drag.classList.add('lift')}});
 document.addEventListener('pointermove',e=>{if(!drag)return;if(e.clientY<90)scrollBy(0,-14);if(e.clientY>innerHeight-100)scrollBy(0,14);const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('article');if(t&&t!==drag){const r=t.getBoundingClientRect();t.parentNode.insertBefore(drag,e.clientY>r.top+r.height/2?t.nextSibling:t)}});
@@ -420,7 +445,7 @@ document.addEventListener('pointercancel',()=>{if(drag){drag=null;render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(review,600)});
 window.back=()=>{if(!$('#sheet').hidden){close();return true}if(tab!=='home'){go('home');return true}return false};
 function review(chatsOnly=false){
- if(!native||busy||document.hidden||!$('#sheet').hidden)return;
+ if(!native||busy||chatBatch||document.hidden||!$('#sheet').hidden)return;
  const now=Date.now();jobs=[];
  for(const x of state.accounts){
    if(!chatsOnly)for(const t of visible(x))if(t.source==='cloud'&&!t.days&&(t.confirmed||t.pending)&&t.due+120000<now&&(!t.checked||now-t.checked>3600000))jobs.push([x,'check',t]);
