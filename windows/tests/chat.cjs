@@ -18,6 +18,18 @@ const tag='SQ-123456ABCD',title='只回复数字 1。不要调用工具。 ['+ta
  await page.setContent(body.replace(title,'ordinary'));
  assert.equal(await step('scan',{tags:[tag]}),'scan:');
  await page.setContent('<nav></nav>');assert.equal(await step('scan',{tags:[tag]}),'wait');
+ await page.setContent('<nav><button data-app-action-sidebar-section-toggle aria-expanded="true">最近</button><button aria-label="搜索" onclick="document.querySelector('+"'dialog'"+').showModal()">搜索</button></nav><dialog role="dialog"><input placeholder="搜索…"><p>没有结果</p></dialog>');
+ await page.evaluate(()=>{window.clock=5000;performance.now=()=>window.clock});
+ const scan=()=>step('scan',{tags:[tag]});
+ assert.equal(await scan(),'wait');assert.equal(await scan(),'wait');
+ assert.equal(await page.inputValue('input'),'只回复数字 1。不要调用工具。');
+ assert.equal(await scan(),'wait');
+ await page.evaluate(()=>window.clock+=4000);
+ assert.equal(await scan(),'scan:');
+ await page.evaluate(()=>document.querySelector('p').innerText='无法加载');
+ assert.equal(await scan(),'wait');
+ await page.evaluate(()=>document.querySelector('p').innerText='没有结果 SQ-123456ABCD');
+ assert.equal(await scan(),'wait');
  await page.goto('https://chatgpt.com'+id);
  await page.setContent(body);assert.equal(await step('find'),id);assert.equal(await step('open'),'ok');
  for(const bad of [body.replace('>1<','>11<'),body.replace('>1<','>1。<'),body.replace('</main>','<article data-message-author-role="user">other</article></main>'),body.replaceAll(title,'ordinary'),body.replace('</main>','<button>1/2</button></main>'),body.replace('</main>','<img></main>'),body.replace('assistant','tool'),body.replace('user','system')]){

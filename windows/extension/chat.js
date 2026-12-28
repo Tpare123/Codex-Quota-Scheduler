@@ -7,7 +7,36 @@
   const links=all('nav a[href^="/c/"],#history a[href^="/c/"],aside a[href^="/c/"]');
   const matches=links.filter(a=>title(a)&&a.origin===location.origin&&/^\/c\/[0-9a-f-]{36}$/i.test(a.pathname));
   if(action==='scan'){
-    if(!links.length||!Array.isArray(tags)||location.pathname!=='/')return 'wait';
+    if(!Array.isArray(tags)||location.pathname!=='/')return 'wait';
+    // An empty expanded Recent section alone cannot distinguish an empty account from a network failure.
+    if(!links.length){
+      const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+      const key='__quotaEmptyCheck', query='只回复数字 1。不要调用工具。';
+      const state=document[key];
+      if(document.readyState!=='complete'||all('[aria-busy=true],[role=alert],[role=alertdialog]').some(e=>visible(e)&&e.offsetWidth>0))return 'wait';
+      const panels=all('[role=dialog]').filter(visible);
+      if(!state){
+        const recent=all('nav button[data-app-action-sidebar-section-toggle][aria-expanded=true]').filter(e=>visible(e)&&/^(最近|recents?)$/i.test(norm(e.innerText)));
+        const search=all('button').filter(e=>visible(e)&&/^(搜索|search|search chats)$/i.test(e.ariaLabel));
+        if(!panels.length&&recent.length===1&&search.length===1&&performance.now()>4000){
+          document[key]={};search[0].click();
+        }
+        return 'wait';
+      }
+      if(panels.length!==1)return 'wait';
+      const panel=panels[0], inputs=all('input',panel).filter(e=>visible(e)&&/^(搜索|search)/i.test(e.placeholder));
+      if(inputs.length!==1)return 'wait';
+      const field=inputs[0];
+      if(!state.field&&!field.value){
+        state.field=field;state.at=performance.now();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,query);
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        return 'wait';
+      }
+      if(field!==state.field||field.value!==query||performance.now()-state.at<3000||
+         panel.querySelector('[role=option],[role=progressbar],a[href*="/c/"]')||panel.innerText.includes('SQ-'))return 'wait';
+      return /没有找到|无结果|没有结果|找不到|未找到|No results|没有匹配|未搜索到/i.test(panel.innerText)?'scan:':'wait';
+    }
     const seen=new Map();
     for(const a of links){
       const hit=norm(a.textContent).match(/^只回复数字 1。不要调用工具。 \[(SQ-[A-F0-9]{10})\]$/);

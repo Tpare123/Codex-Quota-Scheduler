@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.15.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.15.1) · 2026-12-28
+
+Windows / Android · 官网最近列表为空时，自动搜索激活指令。仅在官网明确显示无结果后报告零匹配。
+
+When Recent is empty, search for the activation prompt and require an explicit no-results response before reporting zero matches.
+
 ## [v1.15.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.15.0) · 2026-12-28
 
 **扫描和定时清理激活聊天**　打开「偏好设置 → 激活聊天清理 → 选择账号」。勾选账号后点「扫描」，只读核对已加载的官网侧栏与本机已完成单次任务的编号，显示扫描时间和匹配数。手动永久删除忽略定时保留规则，提交后重新读取侧栏。页面未就绪或侧栏为空且无法核实时会提示未核实。删除前仍核对账号、完整指令及唯一回复「1」，跳过重复任务、后续对话和不确定记录。
