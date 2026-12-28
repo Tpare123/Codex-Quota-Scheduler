@@ -11,6 +11,14 @@ const tag='SQ-123456ABCD',title='只回复数字 1。不要调用工具。 ['+ta
  const step=(action,over={})=>page.evaluate(script+'('+JSON.stringify({action,tag,id,...over})+')');
  const body='<nav><li><a href="'+id+'">'+title+'</a><button aria-haspopup="menu" aria-controls="m" aria-expanded="true">...</button></li></nav><main><article data-message-author-role="user">'+title+'</article><article data-message-author-role="assistant">1</article></main>';
  const dialog='<section role="dialog"><h2>删除聊天？</h2><strong>'+title+'</strong><button onclick="window.hit=true">删除</button></section>';
+ await page.goto('https://chatgpt.com/');
+ await page.setContent(body.replace('<button','<button onclick="window.hit=true"'));
+ assert.equal(await step('scan',{tags:[tag]}),'scan:'+tag);
+ assert.ok(!await page.evaluate(()=>window.hit));
+ await page.setContent(body.replace(title,'ordinary'));
+ assert.equal(await step('scan',{tags:[tag]}),'scan:');
+ await page.setContent('<nav></nav>');assert.equal(await step('scan',{tags:[tag]}),'wait');
+ await page.goto('https://chatgpt.com'+id);
  await page.setContent(body);assert.equal(await step('find'),id);assert.equal(await step('open'),'ok');
  for(const bad of [body.replace('>1<','>11<'),body.replace('>1<','>1。<'),body.replace('</main>','<article data-message-author-role="user">other</article></main>'),body.replaceAll(title,'ordinary'),body.replace('</main>','<button>1/2</button></main>'),body.replace('</main>','<img></main>'),body.replace('assistant','tool'),body.replace('user','system')]){
    await page.setContent(bad+dialog);assert.equal(await step('confirm'),'skip');assert.ok(!await page.evaluate(()=>window.hit));

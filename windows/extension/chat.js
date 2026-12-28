@@ -1,4 +1,4 @@
-(({action,tag,id})=>{
+(({action,tag,id,tags})=>{
   const fail='skip', all=(s,p=document)=>Array.from(p.querySelectorAll(s));
   if(location.origin!=='https://chatgpt.com'|| !/^SQ-[A-F0-9]{10}$/.test(tag))return fail;
   const prompt='只回复数字 1。不要调用工具。 ['+tag+']';
@@ -6,6 +6,16 @@
   const title=e=>norm(e.textContent)===prompt;
   const links=all('nav a[href^="/c/"],#history a[href^="/c/"],aside a[href^="/c/"]');
   const matches=links.filter(a=>title(a)&&a.origin===location.origin&&/^\/c\/[0-9a-f-]{36}$/i.test(a.pathname));
+  if(action==='scan'){
+    if(!links.length||!Array.isArray(tags)||location.pathname!=='/')return 'wait';
+    const seen=new Map();
+    for(const a of links){
+      const hit=norm(a.textContent).match(/^只回复数字 1。不要调用工具。 \[(SQ-[A-F0-9]{10})\]$/);
+      if(hit&&a.origin===location.origin&&/^\/c\/[0-9a-f-]{36}$/i.test(a.pathname))
+        seen.set(hit[1],1+(seen.get(hit[1])||0));
+    }
+    return 'scan:'+tags.filter(t=>seen.get(t)===1).join(',');
+  }
   if(action==='ready')return links.length?'ok':'wait';
   if(action==='visit'&&matches.length===1&&matches[0].pathname===id){matches[0].click();return 'ok'}
   if(action==='find')return matches.length===1?matches[0].pathname:fail;

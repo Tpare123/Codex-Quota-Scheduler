@@ -70,6 +70,22 @@ const Quota=(()=>{
       t.owned===a.id&&t.submittedDue===t.due&&t.due>0&&t.due<=now&&t.verdict==='completed'&&
       t.completed>0&&t.completed<=now&&/^SQ-[A-F0-9]{10}$/.test(t.tag)&&a.tasks.filter(v=>v.tag===t.tag).length===1);
  }
+ function chatDue(a,now=Date.now()){
+    if(!a.deleteChats)return false;
+    const p=a.chatPlan||{},last=a.chatLast||0;
+    if(p.freq!=='daily')return now-last>=600000;
+    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.clock))return false;
+    const scheduled=new Date(now);scheduled.setHours(...p.clock.split(':').map(Number),0,0);
+    return now>=+scheduled&&last<+scheduled;
+ }
+ function chatTargets(a,rows,now=Date.now()){
+    const p=a.chatPlan||{rule:'all'};
+    if(!a.deleteChats)return [];
+    if(p.rule==='all')return rows;
+    if(!Number.isInteger(p.count)||p.count<1||p.count>365)return [];
+    if(p.rule==='days')return rows.filter(t=>t.completed>=t.due&&now-t.completed>=p.count*86400000);
+    return p.rule==='keep'?[...rows].sort((x,y)=>y.completed-x.completed||y.due-x.due).slice(p.count):[];
+ }
  function cleanup(a,now=Date.now()){
     const {mode,count}=a.clean||{mode:'days',count:3};
     if(mode==='off'||!Number.isInteger(count)||count<1)return [];
@@ -83,6 +99,6 @@ const Quota=(()=>{
    const s=Math.floor((n-Date.now())/1000),d=Math.floor(s/86400);
    return (d?d+' 天 ':'')+pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
  }
- return {date,time,stamp,round,future,next,frequency,overlap,delay,suggest,prepare,archive,chats,cleanup,remaining};
+ return {date,time,stamp,round,future,next,frequency,overlap,delay,suggest,prepare,archive,chats,chatDue,chatTargets,cleanup,remaining};
 })();
 if(typeof module!=='undefined')module.exports=Quota;

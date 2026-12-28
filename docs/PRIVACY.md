@@ -26,6 +26,10 @@ Windows prefers a private data folder beside the executable on a writable non-sy
 
 ## 激活聊天 / Activation chats
 
-**一键清理多个账号**　进入「偏好设置 → 激活聊天清理 → 选择账号」，默认全选，也可清空后勾选。核对名单并确认一次，程序会分别验证各账号。仅处理当前设备有创建凭据、官网侧栏已加载、已完成的单次激活聊天。程序核对任务编号、原始指令和唯一回复「1」，取消勾选同时删除文件。无法验证、重复任务和有后续聊天的会话均跳过。永久删除无法恢复。清理期间请勿编辑相关聊天。已提交数量以官网回读为准，候选数量来自本机任务记录。单账号自动清理仍需独立启用。
+**扫描和定时清理激活聊天**　打开「偏好设置 → 激活聊天清理 → 选择账号」。勾选账号后点「扫描」，只读核对已加载的官网侧栏与本机已完成单次任务的编号，显示扫描时间和匹配数。手动永久删除忽略定时保留规则，提交后重新读取侧栏。页面未就绪或侧栏为空且无法核实时会提示未核实。删除前仍核对账号、完整指令及唯一回复「1」，跳过重复任务、后续对话和不确定记录。
 
-**Clean up multiple accounts**　Open Preferences → Activation chat cleanup → Select accounts. Select all or choose individual accounts and confirm once. Each profile is verified separately. Only loaded sidebar entries for completed one-time activations with local creation proof qualify. The app checks the task ID, original prompt and sole reply “1”, and clears the option to delete files. Recurring tasks, follow-ups and uncertain matches are skipped. Deletion is permanent. Avoid editing these chats during cleanup. Candidate counts reflect local tasks. Verify submitted requests on ChatGPT. Automatic deletion remains opt-in per account.
+按账号设置每 10 分钟或每天指定时间执行。可选全部匹配、完成指定天数后清理或保留最近几条。以已匹配的聊天为范围，完成时间缺失时参考首次确认或核验时间。删除不可恢复。Windows 需运行，可在托盘。Android 需在前台且空闲。当日错过的时间会在当天恢复运行后补查。
+
+**Scan and schedule activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts and scan. This read-only check matches loaded sidebar entries to locally verified completed one-time tasks. Manual deletion bypasses retention rules and refreshes counts after submission. An empty or unavailable sidebar can return an unverified status. Deletion still requires a verified account, exact prompt and sole reply “1”. Recurring tasks, follow-ups and uncertain matches are skipped.
+
+Each account can run every ten minutes or daily at a local time. Clean all matches, apply an age threshold, or keep the newest matches. Verification time is used when completion time is unavailable. Deletion is irreversible. Windows must be running, including in the tray. Android must be idle in the foreground. Missed daily checks can run later the same day.

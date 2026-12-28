@@ -24,7 +24,7 @@ final class Portal {
     int generation;
     String chatScript,verify,create,clean,usage,notice,mutation;
     boolean changing(){return mode.equals("edit")||mode.equals("delete");}
-    boolean background(){return "chat".equals(mode)||changing()||"sync".equals(mode)&&req.optBoolean("background");}
+    boolean background(){return "scanChats".equals(mode)||"chat".equals(mode)||changing()||"sync".equals(mode)&&req.optBoolean("background");}
     Portal(MainActivity a,JSONObject j){
         app=a;req=j;mode=j.optString("mode");email=j.optString("email");profile="q_"+j.optString("account");tag=j.optString("tag");
     }
@@ -124,6 +124,9 @@ final class Portal {
             if(mode.equals("sync")){
                 status("读取用量设置…");page.loadUrl(USAGE);later(900,()->readUsage(50,false));
             }else{
+                if(mode.equals("scanChats")){
+                    page.loadUrl(BASE+"/");later(1100,()->inventory(45,"",0));return;
+                }
                 if(!tag.matches("SQ-[A-F0-9]{10}")){finish("error","无效任务编号");return;}
                 if(mode.equals("chat")){
                     page.loadUrl(BASE+"/");later(4200,()->chat(0,""));return;
@@ -295,6 +298,22 @@ final class Portal {
         page=view();
         host.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         list();
+    }
+    void inventory(int n,String last,int stable){
+        if(n<=0){finish("timeout","侧栏为空或尚未加载，数量未核实");return;}
+        if(!at(page,BASE)){later(700,()->inventory(n-1,"",0));return;}
+        JSONArray tags=req.optJSONArray("tags");
+        if(tags==null||tags.length()==0){finish("error","无有效编号");return;}
+        String wide="(()=>{const m=document.querySelector('meta[name=viewport]');if(m)m.content='width=1160,initial-scale=0.32'})();";
+        js(page,wide+chatScript+"({action:'scan',tag:"+JSONObject.quote(tags.optString(0))+",tags:"+tags+"})",v->{
+            String text=String.valueOf(v);
+            int count=text.startsWith("scan:")&&text.equals(last)?stable+1:0;
+            if(count<3){later(700,()->inventory(n-1,text,count));return;}
+            recheck(()->{
+                try{req.put("matches",text.substring(5));}catch(Exception ex){finish("error","");return;}
+                finish("scanned","");
+            });
+        });
     }
     int chatAttempts;
     void chat(int stage,String path){

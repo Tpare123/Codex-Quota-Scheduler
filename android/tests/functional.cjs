@@ -92,7 +92,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.15.0'},'发现 Android 新版',true],[{version:'1.14.0'},'当前已是最新版本',false],[{version:'1.14.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.16.0'},'发现 Android 新版',true],[{version:'1.15.0'},'当前已是最新版本',false],[{version:'1.15.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -215,6 +215,27 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await tap('取消');await page.locator('[data-op=pickChats]').click();assert.equal(await page.evaluate(()=>busy),false);await page.locator('[data-op=allChats]').click({timeout:3000});await tap('扫描并永久删除');
  assert.equal((await page.locator('[data-op=batchChats]').getAttribute('data-id')).split(',').length,4);
  await tap('取消');
+ const config={deleteChats:true,chatPlan:{freq:'daily',clock:'05:00',rule:'keep',count:1}};
+ assert.equal(Q.chatDue(config,fixed-1),false);assert.equal(Q.chatDue(config,fixed),true);
+ config.chatLast=fixed;assert.equal(Q.chatDue(config,fixed+60000),false);
+ assert.equal(Q.chatDue(config,fixed+86400000),true);
+ const sample=[{due:1,completed:fixed},{due:1,completed:fixed-4*86400000}];
+ assert.deepEqual(Q.chatTargets(config,sample,fixed),[sample[1]]);
+ config.chatPlan.rule='days';assert.deepEqual(Q.chatTargets(config,sample,fixed),[sample[1]]);
+ await page.evaluate(t=>{
+   const x=state.accounts[0];x.tasks=[{...t,id:'mock',owned:x.id}];calls.length=0;startChats([x],false);
+ },activation);
+ const respond=async(mode,code,matches='')=>{
+    await page.waitForFunction(()=>calls.length>0,null,{timeout:4000});
+    const request=await page.evaluate(()=>calls.shift());assert.equal(request.mode,mode);
+    await page.evaluate(r=>portalResult(r),{...request,code,matches});
+ };
+ await respond('scanChats','scanned',activation.tag);
+ await page.waitForFunction(()=>!chatBatch);assert.equal(await page.evaluate(()=>calls.length),0);
+ await page.evaluate(()=>{close();startChats([state.accounts[0]],true)});
+ await respond('scanChats','scanned',activation.tag);await respond('chat','chatSent');await respond('scanChats','scanned');
+ await page.waitForFunction(()=>!chatBatch);
+ assert.match(await page.innerText('#sheet'),/匹配 0 条/);
  assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

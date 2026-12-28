@@ -748,6 +748,19 @@ class Tests
                 Dispatcher.CurrentDispatcher.InvokeAsync(async delegate {
                     try
                     {
+                        var policy=new CleanPolicy{DeleteChats=true,ChatMinute=300};
+                        var when=U.Now-((U.Local(U.Now).Hour*60+U.Local(U.Now).Minute)-300)*60;
+                        Ok(!policy.ChatDue(when-60)&&policy.ChatDue(when),"daily chat boundary");
+                        policy.ChatCheck=when;
+                        Ok(!policy.ChatDue(when+60)&&policy.ChatDue(when+90000),"daily chat runs once");
+                        CloudTask recent=new CloudTask{CompletedAt=when}, oldChat=new CloudTask{CompletedAt=when-4*86400};
+                        var rows=new[]{oldChat,recent};
+                        policy.ChatRetention=1;
+                        Ok(policy.Targets(rows,when).Single()==oldChat,"age retention");
+                        policy.ChatRetention=2;policy.ChatCount=1;
+                        Ok(policy.Targets(rows,when).Single()==oldChat,"retain newest");
+                        policy.DeleteChats=false;
+                        Ok(!policy.ChatDue(when+90000)&&policy.Targets(rows,when).Length==0,"chat cleanup opt-out");
                         await Check();
                         Console.WriteLine(count + " checks");
                     }

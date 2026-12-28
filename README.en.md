@@ -16,7 +16,9 @@ The interface is in Simplified Chinese. This guide includes the labels you'll se
 *Android previews with synthetic data. Select an image to enlarge it.*
 
 
-**Clean up multiple accounts**　Open Preferences → Activation chat cleanup → Select accounts. Select all or choose individual accounts and confirm once. Each profile is verified separately. Only loaded sidebar entries for completed one-time activations with local creation proof qualify. The app checks the task ID, original prompt and sole reply “1”, and clears the option to delete files. Recurring tasks, follow-ups and uncertain matches are skipped. Deletion is permanent. Avoid editing these chats during cleanup. Candidate counts reflect local tasks. Verify submitted requests on ChatGPT. Automatic deletion remains opt-in per account.
+**Scan and schedule activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts and scan. This read-only check matches loaded sidebar entries to locally verified completed one-time tasks. Manual deletion bypasses retention rules and refreshes counts after submission. An empty or unavailable sidebar can return an unverified status. Deletion still requires a verified account, exact prompt and sole reply “1”. Recurring tasks, follow-ups and uncertain matches are skipped.
+
+Each account can run every ten minutes or daily at a local time. Clean all matches, apply an age threshold, or keep the newest matches. Verification time is used when completion time is unavailable. Deletion is irreversible. Windows must be running, including in the tray. Android must be idle in the foreground. Missed daily checks can run later the same day.
 
 ## Your quota resets at 22:20. What happens next?
 
@@ -39,12 +41,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.14.0 | Requirements |
+| Platform | Stable v1.15.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/CodexQuotaScheduler-1.14.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/CodexQuotaScheduler-1.14.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.0/CodexQuotaScheduler-1.15.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.0/CodexQuotaScheduler-1.15.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.14.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 <details>
 <summary>How do I verify a download and keep my settings?</summary>
@@ -52,8 +54,8 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 In PowerShell, run the line for the file you downloaded from its containing folder.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.14.0-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.14.0-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.15.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.15.0-Android.apk
 ```
 
 Compare the entire digest with the matching filename in that release’s checksum file, ignoring letter case. Stop if it differs. On Windows, exit the tray app and extract the full ZIP into a new folder. Verify it before changing shortcuts. On Android, install over the existing app. If signatures conflict, check the source first. Uninstalling can erase local records.
@@ -123,7 +125,7 @@ Tap the GitHub icon → 检查更新. The app checks stable releases on request.
 
 Windows prefers a private data folder beside the executable on a writable non-system drive. In Preferences, select 更改位置 (change location) or 恢复默认 (restore default), exit from the tray and relaunch. Migration verifies the copy and keeps the original. Never share the data folder, which includes login data. Codex keeps its own directories. Android uses private app storage.
 
-Windows passed 185 checks and 15 phone integration checks. Android passed 270 UI combinations and an emulator upgrade. Windows is unsigned. Android is signed. Physical LAN discovery and live quota-consuming resumes were not tested.
+Windows passed 190 checks and 15 phone integration checks. Android passed 270 UI combinations and an emulator upgrade. Windows is unsigned. Android is signed. Physical LAN discovery and live quota-consuming resumes were not tested.
 
 On one HONOR phone running Android 16, v1.9.0 detected v1.9.1. After an in-place upgrade, history remained available, quota sync worked and the new build reported it was up to date. More device, WebView and account coverage is welcome.
 

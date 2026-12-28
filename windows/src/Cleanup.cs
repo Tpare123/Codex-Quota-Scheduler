@@ -38,7 +38,7 @@ partial class MainWin
         mode.SelectionChanged+=(s,v)=>update();update();
         Window window=null;var chats=Check("自动永久删除仅回复「1」的激活聊天",policy.DeleteChats);
         var panel=V(Txt("官网任务自动清理",19,Ink,true),Pad(Txt(Identity(a),13,Blue),0,5),
-            Pad(chats,0,10),Pad(Txt("仅处理本账号已核实的单次激活，聊天删除不可恢复。"+policy.ChatNote,12,Muted),0,4),
+            Pad(chats,0,10),Pad(Txt("仅处理本账号已核实的单次激活，聊天删除不可恢复。"+policy.ChatLabel(),12,Muted),0,4),
             Pad(Btn("立即清理激活聊天",()=>{
                 if(cleaning!=null){Toast("正在清理，请稍后重试");return;}
                 if(Ask("永久删除 "+a.DisplayName()+" 已完成且仅回复「1」的激活聊天？此操作无法撤销。")){
@@ -56,7 +56,7 @@ partial class MainWin
             {feedback.Text="请输入范围内的整数";return;}
             if(m==0)policy.Days=count;
             if(m==1)policy.Keep=count;
-            policy.DeleteChats=chats.IsChecked==true;policy.ChatCheck=0;
+            if(policy.DeleteChats!=(chats.IsChecked==true))policy.ChatCheck=0;policy.DeleteChats=chats.IsChecked==true;
             policy.Mode=m;policy.LastCheck=0;policy.Note="";
             nextSweep=U.Now+4;
             e.Save();window.Close();
@@ -73,7 +73,7 @@ partial class MainWin
     {
         if(preview||quitting||batchChats||cleaning!=null||U.Now<nextSweep)return;
         nextSweep=U.Now+60;
-        var chat=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.DeleteChats&&U.Now-x.Cleanup.ChatCheck>=600&&
+        var chat=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.ChatDue(U.Now)&&
             x.Cloud.Any(v=>CleanPolicy.ChatCandidate(x,v))&&!x.Cloud.Any(v=>checking.Contains(v)||portalOpen.Contains(v)||submitting.Contains(v)));
         if(chat!=null){ChatSweep(chat,false);return;}
         var a=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.Active() && U.Now-x.Cleanup.LastCheck>=3600 &&
