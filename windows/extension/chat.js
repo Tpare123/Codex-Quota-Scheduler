@@ -1,13 +1,13 @@
-(({action,tag,id,tags})=>{
+(({action,tag,id,tags,strict})=>{
   const fail='skip', all=(s,p=document)=>Array.from(p.querySelectorAll(s));
-  if(location.origin!=='https://chatgpt.com'|| !/^SQ-[A-F0-9]{10}$/.test(tag))return fail;
+  if(location.origin!=='https://chatgpt.com'|| action!=='inventory'&&!/^SQ-[A-F0-9]{10}$/.test(tag))return fail;
   const prompt='只回复数字 1。不要调用工具。 ['+tag+']';
   const norm=s=>s.replace(/\s+/g,' ').trim();
   const title=e=>norm(e.textContent)===prompt;
   const links=all('nav a[href^="/c/"],#history a[href^="/c/"],aside a[href^="/c/"]');
-  const matches=links.filter(a=>title(a)&&a.origin===location.origin&&/^\/c\/[0-9a-f-]{36}$/i.test(a.pathname));
-  if(action==='scan'){
-    if(!Array.isArray(tags)||location.pathname!=='/')return 'wait';
+  const matches=links.filter(a=>(!id||a.pathname===id)&&title(a)&&a.origin===location.origin&&/^\/c\/[0-9a-f-]{36}$/i.test(a.pathname));
+  if(action==='scan'||action==='inventory'){
+    if((action==='scan'&&!Array.isArray(tags))||location.pathname!=='/')return 'wait';
     // An empty expanded Recent section alone cannot distinguish an empty account from a network failure.
     if(!links.length){
       const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
@@ -37,6 +37,15 @@
          panel.querySelector('[role=option],[role=progressbar],a[href*="/c/"]')||panel.innerText.includes('SQ-'))return 'wait';
       return /没有找到|无结果|没有结果|找不到|未找到|No results|没有匹配|未搜索到/i.test(panel.innerText)?'scan:':'wait';
     }
+    if(action==='inventory'){
+      const byPath=new Map();
+      for(const a of links){
+        const m=norm(a.textContent).match(/^只回复数字 1。不要调用工具。 \[(SQ-[A-F0-9]{10})\]$/);
+        if(!m||a.origin!==location.origin||!/^\/c\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(a.pathname))continue;
+        byPath.set(a.pathname,byPath.has(a.pathname)?null:m[1]);
+      }
+      return 'scan:'+Array.from(byPath).filter(([,t])=>t).map(([path,t])=>t+'@'+path).join(',');
+    }
     const seen=new Map();
     for(const a of links){
       const hit=norm(a.textContent).match(/^只回复数字 1。不要调用工具。 \[(SQ-[A-F0-9]{10})\]$/);
@@ -54,6 +63,7 @@
   const main=one(all('main')),dialogs=all('[role=dialog],[role=alertdialog]').filter(d=>shown(d)&&norm(d.innerText));
   if(!main||main.querySelector('[aria-busy=true],textarea:not(:empty),[data-testid=stop-button],img,video,canvas,pre,iframe,[data-testid*=attachment]'))return fail;
   const turns=all('[data-message-author-role]',main);
+  if(main.querySelector('[contenteditable=true]:not(:empty)')?.innerText.trim())return fail;
   if(!turns.length){
     // Task-generated chats render a task chip and a single final response.
     const final=one(all('[data-final-response][data-chatgpt-assistant-response]',main));
@@ -70,7 +80,7 @@
        all('[data-transcript-key]',main).length!==1||all('[data-turn-response]',main).length!==1||!final.closest('[data-turn-response=answer]')||
        main.querySelector('[data-user-message],[data-turn-role=user],[data-content-search-unit-key$=user]'))return fail;
     if(caption&&action==='open')final.__quotaVerifiedCaption=id+prompt;
-  }else if(turns.length!==2||turns[0].dataset.messageAuthorRole!=='user'||turns[1].dataset.messageAuthorRole!=='assistant'||
+  }else if(strict||turns.length!==2||turns[0].dataset.messageAuthorRole!=='user'||turns[1].dataset.messageAuthorRole!=='assistant'||
      !title(turns[0])||norm(turns[1].textContent)!=='1'||turns.some(t=>!shown(t))||
      all('article',main).length>2||all('button',main).some(b=>/previous response|next response|上一个回答|下一个回答|^\d+\s*\/\s*\d+$/i.test(b.getAttribute('aria-label')||b.innerText)))return fail;
   const click=b=>{if(!b||!shown(b)||b.disabled||b.getAttribute('aria-disabled')==='true')return fail;b.click();return 'ok'};

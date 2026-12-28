@@ -13,7 +13,7 @@ partial class MainWin {
     bool batchChats;
     void ChatPicker(){
         if(cleaning!=null||batchChats){Toast("清理进行中，请稍候");return;}
-        var panel=V(Txt("清理激活聊天",19,Ink,true),Pad(Txt("仅处理有创建凭据的已完成单次激活。额外消息和无法核实的会话会跳过。删除不可恢复。",13,Muted),0,8));
+        var panel=V(Txt("清理激活聊天",19,Ink,true),Pad(Txt("按会话核对指令和唯一回复「1」。无本机凭据还须核实官网任务标识。额外消息和无法核实的会话会跳过。删除不可恢复。",13,Muted),0,8));
         var choices=cfg.Accounts.Select(x=>new{profile=x,box=Check(Identity(x),true)}).ToArray();
         panel.Children.Add(Pad(H(Btn("全选",()=>{foreach(var v in choices)v.box.IsChecked=true;}),
             Pad(Btn("清空选择",()=>{foreach(var v in choices)v.box.IsChecked=false;}),8)),0,12));
@@ -55,22 +55,32 @@ partial class MainWin {
     }
     void ChatSchedule(Profile x){
         var p=x.Cleanup;
-        var freq=Pick(new[]{"关闭","每 10 分钟","每天指定时间"},!p.DeleteChats?0:p.ChatMinute<0?1:2);
+        var freq=Pick(new[]{"关闭","设置云端任务后","每天","每周"},!p.DeleteChats?0:p.ChatMinute<0?1:p.ChatWeekday<0?2:3);
+        var week=Pick(new[]{"周一","周二","周三","周四","周五","周六","周日"},p.ChatWeekday<0?0:(p.ChatWeekday+6)%7);
         var clock=Edit(DateTime.Today.AddMinutes(p.ChatMinute<0?180:p.ChatMinute).ToString("HH:mm"));
-        var rule=Pick(new[]{"清理全部匹配","完成指定天数后清理","只保留最近几条"},p.ChatRetention);
+        var rule=Pick(new[]{"清理全部匹配","按天数保留","按条数保留"},p.ChatRetention);
         var count=Edit(p.ChatCount.ToString());
-        var hint=Txt("仅在程序运行时检查，错过当天时间会补查。自动永久删除无法恢复。",12,Muted);
-        var panel=V(Txt(Identity(x),13,Blue),Field("自动清理频率",freq),Field("本机时间 HH:mm",clock),Field("保留方式",rule),Field("天数或条数（1–365）",count),Pad(hint,0,12));
-        Action sync=()=>{clock.IsEnabled=freq.SelectedIndex==2;rule.IsEnabled=freq.SelectedIndex>0;count.IsEnabled=rule.IsEnabled&&rule.SelectedIndex>0;};
+        var hint=Txt("无可靠完成时间时从首次发现起计时。永久删除无法恢复。",12,Muted);
+        var dayField=Field("执行日",week);var timeField=Field("本机时间 HH:mm",clock);
+        var retain=Field("保留方式",rule);var label=Txt("",13,Muted);
+        var amount=Pad(V(label,count),0,10);
+        var panel=V(Txt(Identity(x),13,Blue),Field("自动清理频率",freq),dayField,timeField,retain,amount,Pad(hint,0,12));
+        Action sync=()=>{
+            dayField.Visibility=freq.SelectedIndex==3?Visibility.Visible:Visibility.Collapsed;
+            timeField.Visibility=freq.SelectedIndex>=2?Visibility.Visible:Visibility.Collapsed;
+            retain.Visibility=freq.SelectedIndex>0?Visibility.Visible:Visibility.Collapsed;
+            amount.Visibility=freq.SelectedIndex>0&&rule.SelectedIndex>0?Visibility.Visible:Visibility.Collapsed;
+            label.Text=rule.SelectedIndex==1?"保留天数（1–365 天）":"保留最近的聊天条数（1–365 条）";
+        };
         freq.SelectionChanged+=(s,e)=>sync();rule.SelectionChanged+=(s,e)=>sync();sync();
         var win=Dialog("定时清理激活聊天",panel,460);
         panel.Children.Add(Pad(H(Btn("取消",win.Close),Pad(Primary("保存设置",()=>{
-            DateTime time=DateTime.Today;int n=3;
-            if(clock.IsEnabled&&!DateTime.TryParseExact(clock.Text,"HH:mm",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out time)){hint.Text="请输入 24 小时时间，例如 03:00";return;}
-            if(count.IsEnabled&&(!int.TryParse(count.Text,out n)||n<1||n>365)){hint.Text="请输入 1–365";return;}
+            DateTime time=DateTime.Today;int n=1;
+            if(freq.SelectedIndex>=2&&!DateTime.TryParseExact(clock.Text,"HH:mm",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out time)){hint.Text="请输入 24 小时时间，例如 03:00";return;}
+            if(amount.Visibility==Visibility.Visible&&(!int.TryParse(count.Text,out n)||n<1||n>365)){hint.Text="请输入 1–365";return;}
             p.DeleteChats=freq.SelectedIndex>0;
-            if(p.DeleteChats){p.ChatMinute=clock.IsEnabled?time.Hour*60+time.Minute:-1;p.ChatRetention=rule.SelectedIndex;p.ChatCount=n;}
-            p.ChatCheck=U.Now;e.Save();win.Close();
+            if(p.DeleteChats){p.ChatWeekday=freq.SelectedIndex==3?(week.SelectedIndex+1)%7:-1;p.ChatMinute=freq.SelectedIndex>=2?time.Hour*60+time.Minute:-2;p.ChatRetention=rule.SelectedIndex;p.ChatCount=n;}
+            p.ChatPending=false;p.ChatCheck=U.Now;e.Save();win.Close();
         }),8)),0,14));win.ShowDialog();
     }
     async void ChatSweep(Profile a,bool manual){if(!batchChats)await SweepChats(a,!manual);}
@@ -82,6 +92,7 @@ partial class MainWin {
         Func<bool> valid=()=>!quitting&&cfg.Accounts.Contains(a)&&a.Owner==owner&&(manual||a.Cleanup.DeleteChats)
             &&!a.Cloud.Any(t=>checking.Contains(t)||portalOpen.Contains(t)||submitting.Contains(t));
         try{
+            if(automatic)a.Cleanup.ChatPending=false;
             var result=await ProcessChats(a,valid,null,scan,automatic);
             if(!quitting&&cfg.Accounts.Contains(a)){
                 if(automatic)a.Cleanup.ChatCheck=U.Now;a.Cleanup.ChatScan=U.Now;a.Cleanup.ChatResult=result;
@@ -113,15 +124,14 @@ partial class MainWin {
             const string site="https://chatgpt.com";
             string target=site+"/";
             core.NavigationStarting+=(s,args)=>{if(args.Uri!=target)args.Cancel=true;};
+            bool strict=true;
             Func<string,string,string,Task<string>> step=async(action,tag,id)=>{
                 if(!valid()||core.Source!=target)return "skip";
-                var arg=U.Json().Serialize(new{action,tag,id});
+                var arg=U.Json().Serialize(new{action,tag,id,strict});
                 return U.Json().Deserialize<string>(await web.ExecuteScriptAsync(script+"("+arg+")"));
             };
-            var tasks=a.Cloud.Where(v=>CleanPolicy.ChatCandidate(a,v)).OrderByDescending(v=>v.Due).ToList();
-            if(tasks.Count==0)return "没有符合条件的本机任务";
-            var argScan=U.Json().Serialize(new{action="scan",tag=tasks[0].Tag(),tags=tasks.Select(t=>t.Tag()).ToArray()});
-            Func<Task<CloudTask[]>> inventory=async()=>{
+            var argScan=U.Json().Serialize(new{action="inventory"});
+            Func<Task<CleanPolicy.ChatRow[]>> inventory=async()=>{
                 target=site+"/";
                 var complete=new TaskCompletionSource<bool>();
                 EventHandler<CoreWebView2NavigationCompletedEventArgs> ready=(s,e)=>complete.TrySetResult(e.IsSuccess);
@@ -141,19 +151,18 @@ partial class MainWin {
                     int who=await RecheckWebOwner(a);
                     if(who==0&&valid())who=await RecheckWebOwner(a);
                     if(who!=1||!valid())return null;
-                    var ids=value.Substring(5).Split(',');
-                    return tasks.Where(t=>ids.Contains(t.Tag())).ToArray();
+                    return a.Cleanup.Inventory(a,value.Substring(5),U.Now);
                 }
                 return null;
             };
             var rows=await inventory();
             if(rows==null)return "官网未核实 · 侧栏为空、加载超时或账号变化";
             if(scan)return "官网侧栏匹配 "+rows.Length+" 条";
-            var targets=automatic?a.Cleanup.Targets(rows,U.Now):rows;
+            var targets=automatic?a.Cleanup.SelectChats(rows,U.Now):rows;
             bool loaded=true;
             foreach(var t in targets){
                 if(!valid())break;
-                var tag=t.Tag();
+                var tag=t.Tag;strict=t.Strict;
                 if(!loaded){
                     for(int i=0;i<45&&valid();i++){
                         await Task.Delay(650);
@@ -162,7 +171,7 @@ partial class MainWin {
                     if(!loaded)return "已提交 "+sent+" 条 · 侧栏未加载或为空";
                     await Task.Delay(1800);
                 }
-                var id=await step("find",tag,"");
+                var id=await step("find",tag,t.Path);if(id!=t.Path)continue;
                 if(id==null||!System.Text.RegularExpressions.Regex.IsMatch(id,@"^/c/[0-9a-fA-F-]{36}$"))continue;
                 if(await step("visit",tag,id)!="ok"){if(trace!=null)trace("visit skipped");continue;}
                 target=site+id;loaded=false;
@@ -174,11 +183,11 @@ partial class MainWin {
                 if(!opened&&trace!=null)trace("content skipped");
                 if(opened)foreach(var action in new[]{"request","protect","confirm"}){
                     await Task.Delay(850);
-                    if(!valid()||!CleanPolicy.ChatCandidate(a,t)||tag!=t.Tag())break;
+                    if(!valid()||a.Cloud.Any(c=>c.Tag()==tag&&(c.RepeatDays!=0||c.SubmissionPending||c.PriorDue!=0||c.Due>U.Now)))break;
                     if(action=="confirm"){
                         var match=await RecheckWebOwner(a);
                         if(match==0&&valid())match=await RecheckWebOwner(a);
-                        if(match!=1||!valid()||!CleanPolicy.ChatCandidate(a,t)){if(trace!=null)trace("owner skipped");break;}
+                        if(match!=1||!valid()||(!strict&&!a.Cloud.Any(c=>c.Tag()==tag&&CleanPolicy.ChatCandidate(a,c)))){if(trace!=null)trace("owner skipped");break;}
                     }
                     if(await step(action,tag,id)!="ok"){if(trace!=null)trace(action+" skipped");break;}
                     if(action=="confirm"){sent++;if(trace!=null)trace("submitted");await Task.Delay(2600);}

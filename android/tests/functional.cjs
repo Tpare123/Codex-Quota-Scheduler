@@ -92,7 +92,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.16.0'},'发现 Android 新版',true],[{version:'1.15.1'},'当前已是最新版本',false],[{version:'1.15.1-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.17.0'},'发现 Android 新版',true],[{version:'1.16.0'},'当前已是最新版本',false],[{version:'1.16.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -157,6 +157,8 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  assert.equal(await page.evaluate(()=>{
    portalResult({...calls[1],code:'found'});return !a.tasks[0].priorDue&&!a.tasks[0].changed;
  }),true);
+ await page.waitForFunction(()=>calls.length===3);
+ assert.equal(await page.evaluate(()=>{const r=calls.pop();portalResult({...r,code:'scanned',matches:''});return r.mode}),'scanChats');
  await tap('删除');
  for(const dark of [false,true]){
    await page.evaluate(d=>document.body.classList.toggle('dark',d),dark);
@@ -217,6 +219,19 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await tap('取消');
  const config={deleteChats:true,chatPlan:{freq:'daily',clock:'05:00',rule:'keep',count:1}};
  assert.equal(Q.chatDue(config,fixed-1),false);assert.equal(Q.chatDue(config,fixed),true);
+ const weekly={deleteChats:true,chatPlan:{freq:'weekly',clock:'05:00',weekday:new Date(fixed).getDay()}};
+ assert.ok(Q.chatDue(weekly,fixed)&&!Q.chatDue(weekly,fixed+86400000));
+ const pair=activation.tag+'@/c/00000000-0000-4000-8000-00000000000';
+ const orphan={tasks:[],deleteChats:true,chatPlan:{freq:'saved',rule:'days',count:1}};
+ const rows=Q.inventory(orphan,pair+'1,'+pair+'2',fixed);
+ assert.ok(rows.length===2&&rows.every(r=>r.strict)&&!Q.chatDue(orphan,fixed));
+ assert.equal(Q.chatTargets(orphan,rows,fixed+86400000).length,0);
+ assert.equal(Q.chatTargets(orphan,rows,fixed+86400001).length,2);
+ await page.evaluate(()=>planChat(state.accounts[0]));
+ await page.selectOption('#freq','weekly');assert.ok(await page.isVisible('#chatDay'));
+ await page.selectOption('#retain','keep');assert.match(await page.innerText('#sheet'),/保留最近的聊天条数/);
+ await page.selectOption('#retain','all');assert.ok(!await page.isVisible('#chatCount'));
+ await page.evaluate(()=>close());
  config.chatLast=fixed;assert.equal(Q.chatDue(config,fixed+60000),false);
  assert.equal(Q.chatDue(config,fixed+86400000),true);
  const sample=[{due:1,completed:fixed},{due:1,completed:fixed-4*86400000}];
@@ -230,10 +245,10 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
     const request=await page.evaluate(()=>calls.shift());assert.equal(request.mode,mode);
     await page.evaluate(r=>portalResult(r),{...request,code,matches});
  };
- await respond('scanChats','scanned',activation.tag);
+ await respond('scanChats','scanned',activation.tag+'@/c/00000000-0000-4000-8000-000000000001');
  await page.waitForFunction(()=>!chatBatch);assert.equal(await page.evaluate(()=>calls.length),0);
  await page.evaluate(()=>{close();startChats([state.accounts[0]],true)});
- await respond('scanChats','scanned',activation.tag);await respond('chat','chatSent');await respond('scanChats','scanned');
+ await respond('scanChats','scanned',activation.tag+'@/c/00000000-0000-4000-8000-000000000001');await respond('chat','chatSent');await respond('scanChats','scanned');
  await page.waitForFunction(()=>!chatBatch);
  assert.match(await page.innerText('#sheet'),/匹配 0 条/);
  assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');

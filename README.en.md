@@ -16,9 +16,9 @@ The interface is in Simplified Chinese. This guide includes the labels you'll se
 *Android previews with synthetic data. Select an image to enlarge it.*
 
 
-**Scan and schedule activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts and scan. This read-only check matches loaded sidebar entries to locally verified completed one-time tasks. Manual deletion bypasses retention rules and refreshes counts after submission. An empty Recent section triggers a search for the activation prompt. Only explicit no-results feedback confirms zero matches. Deletion still requires a verified account, exact prompt and sole reply “1”. Recurring tasks, follow-ups and uncertain matches are skipped.
+**Activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts. Scanning counts candidates in the loaded sidebar by conversation link, even when task IDs repeat. Before permanent deletion, the app checks the account, link, exact SQ instruction and sole reply “1”. Duplicate IDs and missing local receipts require a matching task marker in the conversation. Known recurring schedules, follow-ups, attachments and ambiguous content are skipped.
 
-Each account can run every ten minutes or daily at a local time. Clean all matches, apply an age threshold, or keep the newest matches. Verification time is used when completion time is unavailable. Deletion is irreversible. Windows must be running, including in the tray. Android must be idle in the foreground. Missed daily checks can run later the same day.
+By default, successful cloud task creation or rescheduling triggers cleanup of activation chats older than 24 hours on that account. This replaces the ten-minute interval. You can turn cleanup off, select a daily time or pick a weekday and local time. Delete all verified matches, retain by age or keep the newest entries. Manual deletion ignores retention. Without reliable completion times, age starts at first observation on that device. Cleanup runs only when Windows is running (including in the tray) or Android is idle in the foreground.
 
 ## Your quota resets at 22:20. What happens next?
 
@@ -41,12 +41,12 @@ It's 21:40. You've used up your five-hour allowance, but 63% of your weekly quot
 
 ## Download and install
 
-| Platform | Stable v1.15.1 | Requirements |
+| Platform | Stable v1.16.0 | Requirements |
 | --- | --- | --- |
-| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.1/CodexQuotaScheduler-1.15.1-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.1/CodexQuotaScheduler-1.15.1-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
+| Windows | [Portable ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.16.0/CodexQuotaScheduler-1.16.0-Windows.zip) | Windows 10 or 11 recommended, .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.16.0/CodexQuotaScheduler-1.16.0-Android.apk) | Android 8.0+, WebView 87+ for the UI and multi-profile WebView support for independent sign-in |
 
-Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.15.1/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
+Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) and verify its [SHA-256 digest](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.16.0/SHA256SUMS.txt). The Windows executable lacks a trusted publisher signature and may trigger an unknown publisher warning. The APK is signed. Keep device protections enabled.
 
 <details>
 <summary>How do I verify a download and keep my settings?</summary>
@@ -54,8 +54,8 @@ Choose the platform package under [Releases](https://github.com/Tpare123/Codex-Q
 In PowerShell, run the line for the file you downloaded from its containing folder.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.15.1-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.15.1-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.16.0-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.16.0-Android.apk
 ```
 
 Compare the entire digest with the matching filename in that release’s checksum file, ignoring letter case. Stop if it differs. On Windows, exit the tray app and extract the full ZIP into a new folder. Verify it before changing shortcuts. On Android, install over the existing app. If signatures conflict, check the source first. Uninstalling can erase local records.

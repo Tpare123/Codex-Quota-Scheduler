@@ -8,33 +8,71 @@ public class CleanPolicy
 {
     public int Mode, Days=3, Keep=5;
     public long LastCheck,ChatCheck;
-    public bool DeleteChats;
+    public bool DeleteChats=true, ChatPending;
+    public int ChatWeekday=-1;
+    public Dictionary<string,long> ChatSeen=new Dictionary<string,long>();
+    public void OnCloudSaved(){if(DeleteChats&&ChatMinute==-2)ChatPending=true;}
+    public void UpgradeChats(){
+        if(ChatMinute==-1){
+            if(!DeleteChats&&ChatCheck!=0){ChatMinute=-2;return;}
+            DeleteChats=true;ChatMinute=-2;ChatRetention=1;ChatCount=1;ChatWeekday=-1;
+        }
+    }
     public string ChatNote="",ChatResult="";
     public long ChatScan;
-    public int ChatMinute=-1,ChatRetention,ChatCount=3;
+    public int ChatMinute=-2,ChatRetention=1,ChatCount=1;
     public bool ChatDue(long now){
-        if(!DeleteChats||ChatMinute< -1||ChatMinute>=1440)return false;
-        if(ChatMinute<0)return now-ChatCheck>=600;
+        if(!DeleteChats)return false;
+        if(ChatMinute==-2)return ChatPending;
+        if(ChatMinute<0||ChatMinute>=1440)return false;
+        if(ChatWeekday!=-1&&(int)U.Local(now).DayOfWeek!=ChatWeekday)return false;
         var today=U.Local(now).Date.AddMinutes(ChatMinute);
         return U.Local(now)>=today&&(ChatCheck<=0||U.Local(ChatCheck)<today);
     }
     public string ChatLabel(){
         if(!DeleteChats)return "定时清理已关闭";
-        return (ChatMinute<0?"每 10 分钟":"每天 "+DateTime.Today.AddMinutes(ChatMinute).ToString("HH:mm"))+
+        return (ChatMinute<0?"设置云端任务后":(ChatWeekday<0?"每天 ":"每周"+"日一二三四五六"[ChatWeekday]+" ")+DateTime.Today.AddMinutes(ChatMinute).ToString("HH:mm"))+
             (ChatRetention==0?" · 全部匹配":ChatRetention==1?" · 完成 "+ChatCount+" 天后":" · 保留最近 "+ChatCount+" 条");
-    }
-    public CloudTask[] Targets(CloudTask[] found,long now){
-        if(!DeleteChats)return new CloudTask[0];
-        if(ChatRetention==0)return found;
-        if(ChatCount<1||ChatCount>365)return new CloudTask[0];
-        Func<CloudTask,long> at=x=>x.CompletedAt>0?x.CompletedAt:x.CheckedAt;
-        if(ChatRetention==1)return found.Where(t=>at(t)>=t.Due&&at(t)>0&&now-at(t)>=ChatCount*86400L).ToArray();
-        if(ChatRetention==2)return found.OrderByDescending(x=>at(x)>0?at(x):x.Due).ThenByDescending(x=>x.Due).Skip(ChatCount).ToArray();
-        return new CloudTask[0];
     }
     public static bool ChatCandidate(Profile a,CloudTask t){
         return a.Cloud.Contains(t)&&t.OwnedBy(a,true)&&t.Due<=U.Now&&
             (t.Verdict=="completedNoTime"||t.Verdict=="done")&&a.Cloud.Count(v=>v.Tag()==t.Tag())==1;
+    }
+    public sealed class ChatRow{
+        public string Tag,Path;
+        public long At;
+        public bool Strict;
+    }
+    public ChatRow[] Inventory(Profile a,string value,long now){
+        if(ChatSeen==null)ChatSeen=new Dictionary<string,long>();
+        var rows=new List<ChatRow>();
+        var entries=value.Split(',');
+        foreach(var pair in entries){
+            if(!System.Text.RegularExpressions.Regex.IsMatch(pair,@"^SQ-[A-F0-9]{10}@/c/[a-fA-F0-9-]{36}$"))continue;
+            var r=new ChatRow{Tag=pair.Substring(0,13),Path=pair.Substring(14)};
+            var local=a.Cloud.Where(t=>t.Tag()==r.Tag).ToArray();
+            if(local.Any(t=>t.RepeatDays!=0||t.SubmissionPending||t.PriorDue!=0||t.Due>now))continue;
+            var key=U.Hash(a.Id+"|"+a.Owner+"|"+pair);
+            long seen;
+            if(!ChatSeen.TryGetValue(key,out seen)||seen<=0||seen>now)ChatSeen[key]=seen=now;
+            r.At=seen;r.Strict=true;
+            if(!ChatSeen.ContainsKey("strict"+key)&&local.Length==1&&ChatCandidate(a,local[0])&&entries.Count(x=>x.StartsWith(r.Tag+"@"))==1){
+                var t=local[0];r.Strict=false;
+                var at=t.CompletedAt>0?t.CompletedAt:t.CheckedAt;
+                if(at>=t.Due&&at<=now)r.At=Math.Min(seen,at);
+            }
+            if(r.Strict)ChatSeen["strict"+key]=seen;
+            rows.Add(r);
+        }
+        return rows.Where(r=>rows.Count(x=>x.Path==r.Path)==1).ToArray();
+    }
+    public ChatRow[] SelectChats(ChatRow[] rows,long now){
+        if(DeleteChats&&ChatRetention==0)return rows;
+        if(DeleteChats&&ChatCount>=1&&ChatCount<=365){
+            if(ChatRetention==1)return rows.Where(r=>r.At>0&&now-r.At>ChatCount*86400L).ToArray();
+            if(ChatRetention==2)return rows.OrderByDescending(r=>r.At).Skip(ChatCount).ToArray();
+        }
+        return new ChatRow[0];
     }
     public string Note="";
     public bool Active()

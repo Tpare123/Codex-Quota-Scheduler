@@ -314,7 +314,7 @@ partial class MainWin
                 {
                     timer.Stop();
                     item.WebAcknowledged=true;item.SubmissionPending=false;owner.ConfirmCloud(item);
-                    item.Verdict="";item.CheckedAt=0;e.Save();
+                    item.Verdict="";item.CheckedAt=0;owner.Cleanup.OnCloudSaved();nextSweep=0;e.Save();
                     window.Close();
                 }
                 else if(data[0].StartsWith("未提交"))

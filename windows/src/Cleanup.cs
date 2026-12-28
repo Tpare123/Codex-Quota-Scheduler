@@ -56,7 +56,7 @@ partial class MainWin
             {feedback.Text="请输入范围内的整数";return;}
             if(m==0)policy.Days=count;
             if(m==1)policy.Keep=count;
-            if(policy.DeleteChats!=(chats.IsChecked==true))policy.ChatCheck=0;policy.DeleteChats=chats.IsChecked==true;
+            if(policy.DeleteChats!=(chats.IsChecked==true)){policy.ChatCheck=U.Now;policy.ChatPending=false;}policy.DeleteChats=chats.IsChecked==true;
             policy.Mode=m;policy.LastCheck=0;policy.Note="";
             nextSweep=U.Now+4;
             e.Save();window.Close();
@@ -74,7 +74,7 @@ partial class MainWin
         if(preview||quitting||batchChats||cleaning!=null||U.Now<nextSweep)return;
         nextSweep=U.Now+60;
         var chat=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.ChatDue(U.Now)&&
-            x.Cloud.Any(v=>CleanPolicy.ChatCandidate(x,v))&&!x.Cloud.Any(v=>checking.Contains(v)||portalOpen.Contains(v)||submitting.Contains(v)));
+            !x.Cloud.Any(v=>checking.Contains(v)||portalOpen.Contains(v)||submitting.Contains(v)));
         if(chat!=null){ChatSweep(chat,false);return;}
         var a=cfg.Accounts.FirstOrDefault(x=>x.Cleanup.Active() && U.Now-x.Cleanup.LastCheck>=3600 &&
             !x.Cloud.Any(t=>checking.Contains(t)||portalOpen.Contains(t)||submitting.Contains(t)) &&

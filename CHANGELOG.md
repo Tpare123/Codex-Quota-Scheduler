@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.16.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.16.0) · 2026-12-28
+
+Windows / Android · 默认在云端任务创建或改期成功后清理超过 24 小时的激活聊天。可改为每天、每周或关闭。重复编号和本机缺少记录的聊天按链接分别核验，要求官网任务标识和唯一回复「1」。无法确定完成时间时从首次发现计时。自动删除不可恢复。
+
+Windows / Android · Cloud scheduling now triggers cleanup after a 24-hour retention period. Daily, weekly and off options are available. Duplicate and untracked chats require per-conversation task proof and a sole “1” reply. Age falls back to first observation. Deletion is permanent.
+
 ## [v1.15.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.15.1) · 2026-12-28
 
 Windows / Android · 官网最近列表为空时，自动搜索激活指令。仅在官网明确显示无结果后报告零匹配。

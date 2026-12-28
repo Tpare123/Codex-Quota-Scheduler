@@ -14,6 +14,13 @@ const tag='SQ-123456ABCD',title='只回复数字 1。不要调用工具。 ['+ta
  await page.goto('https://chatgpt.com/');
  await page.setContent(body.replace('<button','<button onclick="window.hit=true"'));
  assert.equal(await step('scan',{tags:[tag]}),'scan:'+tag);
+ const id2=id.replace(/0$/,'1');
+ await page.setContent(body+body.split('<main>')[0].replaceAll(id,id2));
+ assert.equal(await step('inventory',{tag:null}),'scan:'+tag+'@'+id+','+tag+'@'+id2);
+ assert.equal(await step('find',{id:id2}),id2);
+ assert.equal(await step('find',{id:''}),'skip');
+ await page.setContent(body.replace(title,'other'));
+ assert.equal(await step('inventory',{tag:null}),'scan:');
  assert.ok(!await page.evaluate(()=>window.hit));
  await page.setContent(body.replace(title,'ordinary'));
  assert.equal(await step('scan',{tags:[tag]}),'scan:');
@@ -41,10 +48,14 @@ const tag='SQ-123456ABCD',title='只回复数字 1。不要调用工具。 ['+ta
  for(const bad of [dialog+dialog,dialog.replace(tag,'SQ-AAAAAAAAAA'),dialog.replace('聊天','任务')]){
    await page.setContent(body+bad);assert.equal(await step('confirm'),'skip');
  }
- await page.setContent(body+dialog);assert.equal(await step('confirm',{id:id+'1'}),'skip');assert.equal(await step('confirm',{tag:'SQ-AAAAAAAAAA'}),'skip');
+ await page.setContent(body+dialog);assert.equal(await step('confirm',{strict:true}),'skip');assert.equal(await step('confirm',{id:id+'1'}),'skip');assert.equal(await step('confirm',{tag:'SQ-AAAAAAAAAA'}),'skip');
  assert.equal(await step('confirm'),'ok');assert.equal(await page.evaluate(()=>window.hit),true);
  const task=body.split('<main>')[0]+'<main><div data-transcript-key="assistant-message-0" data-turn-response="answer"><div data-final-response data-chatgpt-assistant-response data-content-search-unit-key="assistant"><button>'+title+'</button><div data-response-body><div data-response-annotation-conversation="'+id.slice(3)+'">1</div></div></div></div></main>';
  const withFiles=dialog.replace('<strong>','<button role="checkbox" aria-checked="true" onclick="this.setAttribute(&quot;aria-checked&quot;,&quot;false&quot;)">同时删除在此聊天中上传或创建的文件</button><strong>').replace('>删除</button>','>删除聊天</button>');
+ await page.setContent(task+dialog);assert.equal(await step('confirm',{strict:true}),'ok');
+ await page.setContent(task+task.split('<main>')[0].replaceAll(id,id2)+dialog);
+ assert.equal(await step('confirm',{strict:true,id:id2}),'skip');
+ assert.equal(await step('confirm',{strict:true,id}),'ok');
  await page.setContent(task+withFiles);
  assert.equal(await step('confirm'),'skip');assert.equal(await step('protect'),'ok');assert.equal(await step('confirm'),'ok');
  for(const bad of [task.replace('</main>','<div data-transcript-key="user">extra</div></main>'),task.replace(id.slice(3)+'">1','foreign">1'),task.replace('>1<','>12<'),task.replace('</main>','<div data-user-message>other</div></main>')]){

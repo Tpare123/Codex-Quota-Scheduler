@@ -102,7 +102,7 @@ partial class MainWin {
                 a.Cloud.Remove(c);e.Save();Toast("已确认官网任务删除，已移除本机记录");
             }else if(!delete&&Matched(code)){
                 CloudGuard.UpdateClaim(a,c,false);
-                c.RecordCheck(code);if(CloudGuard.HasClaim(a,c))c.MarkSubmitted(a);e.Save();Toast("已核验官网新排期");
+                c.RecordCheck(code);if(CloudGuard.HasClaim(a,c))c.MarkSubmitted(a);a.Cleanup.OnCloudSaved();nextSweep=0;e.Save();Toast("已核验官网新排期");
             }else{
                 c.RecordCheck(code);e.Save();Toast(DescribeCheck(code)+"，已保留本机记录");
             }

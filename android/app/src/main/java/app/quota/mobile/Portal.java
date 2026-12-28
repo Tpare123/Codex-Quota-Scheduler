@@ -302,10 +302,8 @@ final class Portal {
     void inventory(int n,String last,int stable){
         if(n<=0){finish("timeout","侧栏为空或尚未加载，数量未核实");return;}
         if(!at(page,BASE)){later(700,()->inventory(n-1,"",0));return;}
-        JSONArray tags=req.optJSONArray("tags");
-        if(tags==null||tags.length()==0){finish("error","无有效编号");return;}
         String wide="(()=>{const m=document.querySelector('meta[name=viewport]');if(m)m.content='width=1160,initial-scale=0.32'})();";
-        js(page,wide+chatScript+"({action:'scan',tag:"+JSONObject.quote(tags.optString(0))+",tags:"+tags+"})",v->{
+        js(page,wide+chatScript+"({action:'inventory'})",v->{
             String text=String.valueOf(v);
             int count=text.startsWith("scan:")&&text.equals(last)?stable+1:0;
             if(count<3){later(700,()->inventory(n-1,text,count));return;}
@@ -328,7 +326,9 @@ final class Portal {
     }
     void chatStep(int stage,String path,String action){
         if(!at(page,BASE+path)){finish("skip","");return;}
-        String src=chatScript+"({action:'"+action+"',tag:'"+tag+"',id:'"+path+"'})";
+        String targetPath=req.optString("chatPath","");
+        if(!targetPath.matches("/c/[a-fA-F0-9-]{36}")||(stage>0&&!targetPath.equals(path))){finish("skip","");return;}
+        String src=chatScript+"({action:'"+action+"',tag:'"+tag+"',id:'"+targetPath+"',strict:"+req.optBoolean("strict",true)+"})";
         js(page,src,v->{
             if(stage==0&&String.valueOf(v).matches("/c/[a-fA-F0-9-]{36}")){
                 String target=String.valueOf(v);

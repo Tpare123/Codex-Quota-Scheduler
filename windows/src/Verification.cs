@@ -236,7 +236,9 @@ partial class MainWin
             try{CloudGuard.UpdateClaim(owner,task,false);}
             catch(Exception){code="error";}
         }
+        bool justScheduled=task.SubmissionPending||task.PriorDue>0;
         task.RecordCheck(code);
+        if(justScheduled&&Matched(code)){owner.Cleanup.OnCloudSaved();nextSweep=0;}
         if((code=="done" || code=="completedNoTime") && task.OwnedBy(owner) && task.Due<=U.Now && task.CompletedAt==0)
         {task.CompletedAt=U.Now;task.CompletionEstimated=true;}
         e.Save();

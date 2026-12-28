@@ -26,10 +26,14 @@ Windows prefers a private data folder beside the executable on a writable non-sy
 
 ## 激活聊天 / Activation chats
 
-**扫描和定时清理激活聊天**　打开「偏好设置 → 激活聊天清理 → 选择账号」。勾选账号后点「扫描」，只读核对已加载的官网侧栏与本机已完成单次任务的编号，显示扫描时间和匹配数。手动永久删除忽略定时保留规则，提交后重新读取侧栏。页面未就绪或侧栏为空且无法核实时会提示未核实。删除前仍核对账号、完整指令及唯一回复「1」，跳过重复任务、后续对话和不确定记录。
+**激活聊天清理**　进入「偏好设置 → 激活聊天清理 → 选择账号」。扫描只读取已加载的官网侧栏，按会话链接分开统计同编号聊天。候选数不代表可删除数。删除前核对账号、链接、完整的 SQ 指令及唯一回复「1」。重复编号或缺少本机凭据时还要求官网任务标识与会话一致。跳过已知重复计划、后续对话、附件及无法核实的内容。删除不可恢复。
 
-按账号设置每 10 分钟或每天指定时间执行。可选全部匹配、完成指定天数后清理或保留最近几条。以已匹配的聊天为范围，完成时间缺失时参考首次确认或核验时间。删除不可恢复。Windows 需运行，可在托盘。Android 需在前台且空闲。当日错过的时间会在当天恢复运行后补查。
+默认在该账号成功创建或改期云端任务后，清理超过 24 小时的激活聊天。旧的每 10 分钟规则改用此默认值。也可以关闭，或选择每天、每周的执行日与本机时间。可清理全部、按天数或最近条数保留。手动删除不受保留规则限制。缺少可靠完成时间时从本机首次发现起计时，需在超过期限后的下次清理才会删除。Windows 需运行，可在托盘。Android 需在前台且空闲。
 
-**Scan and schedule activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts and scan. This read-only check matches loaded sidebar entries to locally verified completed one-time tasks. Manual deletion bypasses retention rules and refreshes counts after submission. An empty or unavailable sidebar can return an unverified status. Deletion still requires a verified account, exact prompt and sole reply “1”. Recurring tasks, follow-ups and uncertain matches are skipped.
+**Activation chat cleanup**　In Preferences → Activation chat cleanup, select accounts. Scanning counts candidates in the loaded sidebar by conversation link, even when task IDs repeat. Before permanent deletion, the app checks the account, link, exact SQ instruction and sole reply “1”. Duplicate IDs and missing local receipts require a matching task marker in the conversation. Known recurring schedules, follow-ups, attachments and ambiguous content are skipped.
 
-Each account can run every ten minutes or daily at a local time. Clean all matches, apply an age threshold, or keep the newest matches. Verification time is used when completion time is unavailable. Deletion is irreversible. Windows must be running, including in the tray. Android must be idle in the foreground. Missed daily checks can run later the same day.
+By default, successful cloud task creation or rescheduling triggers cleanup of activation chats older than 24 hours on that account. This replaces the ten-minute interval. You can turn cleanup off, select a daily time or pick a weekday and local time. Delete all verified matches, retain by age or keep the newest entries. Manual deletion ignores retention. Without reliable completion times, age starts at first observation on that device. Cleanup runs only when Windows is running (including in the tray) or Android is idle in the foreground.
+
+首次发现时间及会话标识仅存于本机账号数据。Windows 保存标识摘要，Android 保存会话路径和任务编号。不会保存聊天正文。
+
+First-seen timestamps are stored locally per account with hashed identifiers on Windows or conversation paths and task tags on Android. Chat bodies are not saved.

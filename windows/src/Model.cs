@@ -180,7 +180,7 @@ public class Config
                 c.RecoveryNotice="已恢复备用配置。本机排程和官网清理已暂停，请核对账号与任务后分别恢复。";
                 foreach(var a in c.Accounts)
                 {
-                    a.Cleanup.Mode=2;
+                    a.Cleanup.Mode=2;a.Cleanup.DeleteChats=false;a.Cleanup.ChatMinute=-2;
                     foreach(var t in a.Cloud)
                     {
                         t.CheckedAt=0;t.CheckVersion=0;t.Verdict="";
@@ -198,7 +198,7 @@ public class Config
             c.Selected = c.Accounts.Count==0 ? "" : c.Accounts.First().Id;
         foreach(var account in c.Accounts)
         {
-            account.MigrateLog();
+            account.Cleanup.UpgradeChats();account.MigrateLog();
             account.ArchiveCompleted();
             foreach(var task in account.Cloud)
             {
