@@ -190,7 +190,7 @@ static class PhoneActions {
     static object Window(WindowData w){return w==null?null:new{left=w.Left,reset=w.Reset*1000};}
     static string Kind(int k){return new[]{"custom","custom","five","week","both"}[k];}
     static object Export(Profile p,Engine engine){
-        var s=engine.View(p);
+        var s=engine.PlannerView(p);
         return new{
             id=p.Id,name=p.DisplayName(),email=s==null?"":s.Email,plan=s==null?"":s.Plan,online=engine.Online(p),
             at=s==null?0:s.At*1000,five=s==null?null:Window(s.Five),week=s==null?null:Window(s.Week),
@@ -208,7 +208,7 @@ static class PhoneActions {
                 detail=r.Label()+" · "+r.ActionLabel()+(r.Kind>=2?" · 延迟 "+r.Delay+" 分钟":"")+(r.Kind==1?" · "+r.Times:"")
             }).ToArray(),
             logs=p.Log.Take(300).Select(l=>new{title=l.Title!=""?l.Title:l.What,source="pc",due=l.Due*1000,actual=l.Started*1000,checkedAt=l.At*1000,
-                @checked=l.At*1000,result=l.Outcome()+" · "+l.Detail,model=l.Model,ended=l.Ended*1000}).ToArray()
+                @checked=l.At*1000,activation=Planning.Eligible(p,l),result=l.Outcome()+" · "+l.Detail,model=l.Model,ended=l.Ended*1000}).ToArray()
         };
     }
     static bool True(Map req,string k){return req.Get(k) is bool&&(bool)req.Get(k);}
@@ -266,7 +266,7 @@ static class PhoneActions {
             var job=p.Queue.SingleOrDefault(j=>j.Key()==key);
             var r=p.Plans.SingleOrDefault(x=>x.Id==key&&!x.Finished);
             switch(op){
-                case "refresh":await e.Refresh(p.Home);break;
+                case "refresh":if(e.QuotaSync!=null)message=await e.QuotaSync(p);else await e.Refresh(p.Home);break;
                 case "ignore":case "choose":
                     if(job==null)throw new Rule("请刷新队列");
                     if(op=="ignore")job.Ignore(!job.Ignored);else if(!job.Ignored)job.Checked=True(req,"value");

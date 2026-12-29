@@ -83,8 +83,8 @@ function queue(){
  '<p class="sub">执行账号 · '+esc(mask(a))+'。扫描电脑本地会话，切换查看账号不影响队列，额度不足即停止。拖动手柄可排序。</p><div class="foot">'+actions(btn('按顺序安排','batch','primary'),btn('只选勾选项','checked'))+'</div><div id="sort">'+a.queue.map((t,i)=>'<article data-key="'+esc(t.key)+'" class="card '+(t.ignored?'fade':'')+'"><div class="row"><input aria-label="选择" type=checkbox data-key="'+esc(t.key)+'" '+(t.checked?'checked ':'')+(t.ignored?'disabled':'')+'><div style="flex:1"><h3>'+(i+1)+'　'+esc(t.title)+'</h3><small>'+esc(t.model)+' · '+Q.stamp(t.updated)+'</small></div><button class="grip" aria-label="调整顺序">'+svg('drag')+'</button></div><div class="foot">'+actions(btn(t.ignored?'恢复':'忽略','ignore','',t.key),btn('上移','up','',t.key),t.ignored?'':btn('定时','timed','',t.key)+btn('继续','resume','',t.key))+'</div></article>').join('')+'</div>');
 }
 function logs(){
- const entries=state.accounts.flatMap(x=>x.logs.map((r,i)=>({...r,x,i}))).sort((l,r)=>(r.actual||r.checked)-(l.actual||l.checked));
- return '<h1>执行记录</h1><p class="sub">全部账号 · 每个账号最多保留 300 条执行记录</p>'+(entries.length?entries.map(r=>card(line(esc(r.title),esc(mask(r.x))+' · '+Q.stamp(r.actual||r.checked),btn('详情','detail','',r.x.id+'/'+r.i))+'<p class="sub">'+esc(r.result)+'</p>')).join(''):empty('log','暂无执行记录','保存草稿和切换账号不会计入记录。'));
+ const entries=state.accounts.flatMap(x=>x.logs.map((r,i)=>({...r,x,i}))).sort((l,r)=>(r.actual||r.due||r.checked)-(l.actual||l.due||l.checked));
+ return '<h1>执行记录</h1><p class="sub">全部账号 · 每个账号最多保留 300 条执行记录</p>'+(entries.length?entries.map(r=>card('<div class="runTime"><strong>'+Q.time(new Date(r.actual||r.due||r.checked))+'</strong><span>'+Q.stamp(r.actual||r.due||r.checked).slice(0,5)+' · '+(r.actual?'执行':r.due?'计划':r.source==='cloud'?'核验':'记录')+'</span></div>'+line(esc(r.title),esc(mask(r.x)),btn('详情','detail','',r.x.id+'/'+r.i))+'<p class="sub">'+esc(r.result)+'</p>')).join(''):empty('log','暂无执行记录','保存草稿和切换账号不会计入记录。'));
 }
 function prefs(){
  const clean=a?.clean;
@@ -92,7 +92,7 @@ function prefs(){
  title('调度')+card(line('激活聊天清理','按账号扫描，永久删除仅回复「1」的激活聊天',btn('选择账号','pickChats'))+(a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.17.0',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.18.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -103,6 +103,32 @@ function render(){
 function seg(key,choices,value){return '<div class="seg">'+Object.entries(choices).map(([k,v])=>btn(v,'set',String(value)===k?'on':'',key+'/'+k)).join('')+'</div>'}
 function field(label,id,value,type='text',opts=''){return '<label>'+label+'<input type="'+type+'" id="'+id+'" value="'+esc(value)+'" '+opts+'></label>'}
 function select(label,id,choices,v){return '<label>'+label+'<select id="'+id+'">'+Object.entries(choices).map(([k,t])=>'<option value="'+k+'" '+(k===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'}
+let quotaRequest=null;
+function planner(f){return f.tried&&f.source==='cloud'?Q.planning(f.x):f.x}
+function syncFor(x,f=null){
+ bridge();
+ if(!x||!state.accounts.includes(x))return;
+ if(f){readForm();$('#syncStatus').textContent='正在同步目标账号…'}
+ quotaRequest={x,f};
+ try{
+   if(x.pc&&state.pc){document.body.classList.add('syncing');pc('refresh',x)}
+   else portal(x,'sync',null,true);
+ }catch(err){quotaRequest=null;busy=false;document.body.classList.remove('syncing');throw err}
+}
+function finishSync(x,msg){
+ const request=quotaRequest;
+ if(!request||request.x!==x)return;
+ quotaRequest=null;document.body.classList.remove('syncing');
+ const f=request.f;
+ if(!f){if($('#sheet [data-op=accountSync]'))accounts();return}
+ if(f!==editor||!$('#syncStatus'))return;
+ readForm();f.tried=true;f.syncMessage=msg;
+ const v=planner(f),s=Q.suggest(v);
+ if(!f.t&&!f.edited&&f.frequency==='once'&&f.kind==='custom'&&s.kind!=='custom'){
+    const d=new Date(s.due);f.date=Q.date(d);f.clock=Q.time(d);
+ }
+ const scroll=$('#sheet').scrollTop;drawEditor();$('#sheet').scrollTop=scroll;
+}
 function newEditor(x,t,job){
  if(!x)return accounts();
  const s=Q.suggest(x),d=new Date(t&&(t.days||t.due>Date.now())?next(t):s.due);
@@ -111,6 +137,7 @@ function newEditor(x,t,job){
    delays:{...x.delays,both:5},start:t?.start||'00:00',end:t?.end||'23:59'};
  if(t?.kind&&t.source==='pc'&&t.delay!=null)editor.delays[t.kind]=t.delay;
  drawEditor();
+ if(!job&&!t&&native&&!busy&&(x.at||x.logs?.length||x.email)&&(!x.at||Date.now()-x.at>300000||s.kind==='custom'))syncFor(x,editor);
 }
 function readForm(){
  const f=editor;if(!f)return;
@@ -119,9 +146,10 @@ function readForm(){
  if($('#minutes'))f.delays[f.kind]=$('#minutes').value;
 }
 function drawEditor(){
- const f=editor,x=f.x,s=Q.suggest(x),cloud=f.source==='cloud',once=f.frequency==='once',reset=once&&f.kind!=='custom';
+ const f=editor,x=f.x,v=planner(f),s=Q.suggest(v),cloud=f.source==='cloud',once=f.frequency==='once',reset=once&&f.kind!=='custom';
  sheet(f.t?'编辑计划':f.job?'安排续跑':'新建激活',
- '<small>'+esc(mask(x))+'</small>'+
+ row('<small>'+esc(mask(x))+'</small>',btn('同步额度','editorSync','text'))+
+ '<small id="syncStatus">'+esc(f.syncMessage||'')+(v.five?.inferred||v.week?.inferred?' · '+(v.five?.inferred?'5h ':'')+(v.week?.inferred?'周 ':'')+'重置按本账号激活记录推算，仅供参考':'')+'</small>'+
  (!f.t&&!f.lockedJob?seg('source',{cloud:'ChatGPT 云端',pc:'电脑本地'},f.source):'')+
  '<p class="sub">'+(cloud?'官网确认创建后，电脑关机也能执行。':'需配对电脑，计划由电脑上的调度器执行。')+'</p>'+
  field('计划名称（可选）','name',f.name,'text','maxlength=38 placeholder="轻量激活"')+
@@ -148,7 +176,7 @@ function formTask(){
  const times=days&&f.source==='pc'?[f.clock,...f.more]:[];
  if(times.length>30||times.includes('')||new Set(times).size!==times.length)throw Error('请填写最多 30 个不同的时间');
  if(f.source==='pc'&&!days&&f.kind!=='custom'&&!f.weekMask)throw Error('请选择允许执行的星期');
- const t=Q.prepare(f.x,{times:times.sort().join(','),weekMask:f.weekMask,id:f.t?.id||uid(),date:f.date,clock:f.clock,days,delay:f.delays[f.kind],kind:f.kind,job:f.job,source:f.source,repeat:f.repeat,start:f.start,end:f.end});
+ const t=Q.prepare(planner(f),{times:times.sort().join(','),weekMask:f.weekMask,id:f.t?.id||uid(),date:f.date,clock:f.clock,days,delay:f.delays[f.kind],kind:f.kind,job:f.job,source:f.source,repeat:f.repeat,start:f.start,end:f.end});
  t.clock=Q.time(new Date(t.due));
  const detail=(t.kind==='custom'?Q.frequency(days):({five:'五小时重置',week:'周重置',both:'额度均恢复'})[t.kind]+' +'+t.delay+' 分钟');
  t.title=f.name.trim()||detail+' · '+(f.job?'续跑':'轻量激活');
@@ -192,7 +220,7 @@ function add(email,name,id=uid()){
  defaultChats(x);state.accounts.push(x);state.selected=x.id;return x;
 }
 function accounts(){
- sheet('账号管理',state.accounts.map(x=>line(esc(mask(x)),esc((state.privacy?'':x.email+' · ')+visible(x).length+' 项计划'),actions(btn(x===a?'当前':'切换','switch','',x.id),btn('管理','account','',x.id)))).join('')+
+ sheet('账号管理',state.accounts.map(x=>line(esc(mask(x)),esc((state.privacy?'':x.email+' · ')+visible(x).length+' 项计划'+(x.at?' · '+Q.stamp(x.at)+' 同步':'')),actions(btn('同步','accountSync','text',x.id),btn(x===a?'当前':'切换','switch','',x.id),btn('管理','account','',x.id)))).join('')+
  '<div class="foot">'+btn('添加 ChatGPT 账号','add','primary wide','','plus')+'</div>'+btn('配对工作电脑','pair','wide text'));
 }
 function editAccount(x){
@@ -359,6 +387,7 @@ window.portalResult=r=>{
  if(t&&x.deleteChats&&x.chatPlan?.freq==='saved'&&(pendingCheck||['edit','create'].includes(r.mode))&&
     ['found','paused','done','completedNoTime'].includes(r.code)&&t.confirmed)jobs.push([x,'before']);
  save();render();toast(msg);
+ if(r.mode==='sync')finishSync(x,x.syncError||msg);
  if(['wrong','login','cancel','network','timeout'].includes(r.code))jobs=[];
  setTimeout(advance,450);
 };
@@ -382,6 +411,7 @@ window.pcResult=r=>{
     hosts.map(ip=>btn('连接 '+ip,'foundPC','wide primary foot',ip)).join('')+actions(btn('重新搜索','searchPC'),btn('手动连接','manual')));
    return;
  }
+ if(!r.ok&&quotaRequest){const x=quotaRequest.x;if(x.email)return portal(x,'sync',null,true);finishSync(x,'电脑同步失败')}
  if(!r.ok){if($('#discover'))settings('manual');toast(r.message||'电脑连接失败');return}
  if(r.host)state.pc=r.host;
  state.paused=!!r.paused;
@@ -393,16 +423,23 @@ window.pcResult=r=>{
    if(y.id===r.changedAccount&&['five','week'].includes(r.changedKind))x.delays[r.changedKind]=Q.delay(y[r.changedKind+'Delay']);
    if(!x.email&&email)x.email=email;
    if(y.runner)state.runner=y.id;
-   x.pc=y.id;x.queue=y.queue||[];x.plan=y.plan;x.at=y.at;x.five=y.five;x.week=y.week;
+   x.pc=y.id;x.queue=y.queue||[];
+   if(!x.at||y.at>=x.at){x.plan=y.plan;x.at=y.at;x.five=y.five;x.week=y.week}
    x.tasks=x.tasks.filter(t=>t.source==='cloud').concat(y.tasks||[],(y.cloud||[]).filter(c=>!x.tasks.some(t=>t.source==='cloud'&&t.tag===c.tag)));
    x.logs=x.logs.filter(l=>l.source!=='pc').concat(y.logs||[]).sort((a,b)=>(b.actual||b.checked)-(a.actual||a.checked)).slice(0,300);
  }
  if(r.delay&&account(r.delay.id))account(r.delay.id).delays[r.delay.kind]=r.delay.minutes;
- save();if(r.op==='pair')go('queue');else if(r.op==='schedule')go('tasks');else{close();render()}
+ save();
+ if(r.op==='refresh'&&quotaRequest){
+   const x=quotaRequest.x;render();
+   if((!x.at||Date.now()-x.at>300000||Q.suggest(x).kind==='custom'||(quotaRequest.f?.kind==='week'&&!(x.week?.reset>Date.now())))&&x.email)return portal(x,'sync',null,true);
+   finishSync(x,r.message||'已读取电脑快照');toast(r.message||'已读取电脑快照');return;
+ }
+ if(r.op==='pair')go('queue');else if(r.op==='schedule')go('tasks');else{close();render()}
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.17.0';
+const version=native?.version?.()||'1.18.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+
@@ -436,6 +473,8 @@ function run(op,id){
  switch(op){
  case 'close':return close();
  case 'accounts':return accounts();
+ case 'accountSync':return syncFor(target);
+ case 'editorSync':return syncFor(editor.x,editor);
  case 'add':return editAccount(null);
  case 'account':return editAccount(target);
  case 'login':case 'saveAccount':return storeAccount(target,op==='login');
@@ -448,7 +487,7 @@ function run(op,id){
    bridge();$('[data-op="checkRelease"]').disabled=true;
    $('#releaseState').textContent='正在查询 GitHub 正式版…';$('#download').innerHTML='';
    return native.checkRelease();
- case 'refresh':if(tab==='queue'&&state.pc)return pc('scan',runner());return a?.pc?pc('refresh'):portal(a,'sync',null,true);
+ case 'refresh':if(tab==='queue'&&state.pc)return pc('scan',runner());return a?syncFor(a):accounts();
  case 'new':return newEditor(target||a);
  case 'edit':if(t.pending)throw Error('请先核验提交结果');return newEditor(x,t);
  case 'set':{
@@ -461,8 +500,8 @@ function run(op,id){
  case 'maskDay':readForm();editor.weekMask^=1<<Number(id);drawEditor();break;
  case 'weekday':readForm();editor.days^=1<<Number(id);drawEditor();break;
  case 'bump':case 'suggest':{
-   readForm();let d=op==='suggest'?new Date(Q.suggest(editor.x).due):new Date(editor.date+'T'+editor.clock);
-   if(op==='bump')d.setMinutes(d.getMinutes()+Number(id));editor.date=Q.date(d);editor.clock=Q.time(d);drawEditor();break}
+   readForm();let d=op==='suggest'?new Date(Q.suggest(planner(editor)).due):new Date(editor.date+'T'+editor.clock);
+   editor.edited=true;if(op==='bump')d.setMinutes(d.getMinutes()+Number(id));editor.date=Q.date(d);editor.clock=Q.time(d);drawEditor();break}
  case 'draft':case 'create':return persist(op==='create');
  case 'copy':{const v=formTask();const s='请创建定时任务，'+Q.frequency(v.days)+' '+(v.days?'':v.date+' ')+v.clock+'（'+Intl.DateTimeFormat().resolvedOptions().timeZone+'），选 GPT-6 Luna 轻度。只回复数字 1。不要调用工具。';if(native)native.copy(s);else navigator.clipboard.writeText(s);toast('已复制');break}
  case 'submit':return portal(x,'create',t);
@@ -520,8 +559,8 @@ function run(op,id){
 }
 function attempt(fn){try{fn()}catch(e){toast(e.message)}}
 document.addEventListener('click',e=>{if(e.target===$('#shade'))return close();const b=e.target.closest('[data-op]');if(b)attempt(()=>run(b.dataset.op,b.dataset.id||''))});
-document.addEventListener('input',()=>{if(editor)preview()});
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='kind'){readForm();editor.kind=el.value;drawEditor()}if(el.type==='checkbox'&&el.dataset.key)attempt(()=>pc('choose',runner(),{key:el.dataset.key,value:el.checked}))});
+document.addEventListener('input',e=>{if(editor){if(['clock','date'].includes(e.target.id))editor.edited=true;preview()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='kind'){readForm();editor.kind=el.value;drawEditor();if(native&&!busy&&!editor.tried&&['five','week'].includes(editor.kind)&&!(editor.x[editor.kind]?.reset>Date.now()))syncFor(editor.x,editor)}if(el.type==='checkbox'&&el.dataset.key)attempt(()=>pc('choose',runner(),{key:el.dataset.key,value:el.checked}))});
 let drag;
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.grip')){drag=e.target.closest('article');drag.setPointerCapture(e.pointerId);drag.classList.add('lift')}});
 document.addEventListener('pointermove',e=>{if(!drag)return;if(e.clientY<90)scrollBy(0,-14);if(e.clientY>innerHeight-100)scrollBy(0,14);const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('article');if(t&&t!==drag){const r=t.getBoundingClientRect();t.parentNode.insertBefore(drag,e.clientY>r.top+r.height/2?t.nextSibling:t)}});

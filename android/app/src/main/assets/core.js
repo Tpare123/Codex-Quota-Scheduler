@@ -57,6 +57,19 @@ const Quota=(()=>{
     if(!/^\d+$/.test(String(n))||+n>1440)throw Error('延迟应为 0 到 1440 的整数');
     return +n;
  }
+ // Keep estimates in an ephemeral editor view, never in the quota cache.
+ function planning(a,now=Date.now()){
+    const times=(a.logs||[]).filter(r=>r.activation===true||
+        (r.activation==null&&r.source==='cloud'&&r.result==='官网已完成 · 未提供实际执行时间'&&
+         !(a.tasks||[]).some(t=>t.id===r.id&&(t.priorDue||t.verdict==='duplicate'))))
+        .map(r=>r.actual||r.due).filter(t=>t>0&&t<=now&&t>now-604800000).sort((x,y)=>x-y);
+    const last=times[times.length-1],first=times.find(t=>t>=(a.week?.reset||0)),view={...a};
+    if(!(a.five?.reset>now)&&last>=(a.five?.reset||0)&&last+18000000>now)
+        view.five={reset:last+18000000,inferred:true};
+    if(!(a.week?.reset>now)&&first)
+        view.week={reset:first+604800000,left:a.week?.left,inferred:true};
+    return view;
+ }
  function suggest(a,now=Date.now()){
     const k=(a.week?.left===0||(!a.five&&a.week))?'week':'five';
     const n=a.delays?.[k]??5;
@@ -83,7 +96,8 @@ const Quota=(()=>{
  function archive(a,t,result,now=Date.now()){
     if(t.days||t.archived)return;
     t.archived=true;
-    a.logs.unshift({id:t.id,title:t.title,account:a.email||a.name,due:t.due,actual:0,checked:now,result,model:t.model||'GPT-6 Luna',source:t.source});
+    a.logs.unshift({id:t.id,title:t.title,account:a.email||a.name,due:t.due,actual:0,checked:now,result,
+      activation:t.source==='cloud'&&t.verdict==='completed'&&!t.priorDue&&!t.changed,model:t.model||'GPT-6 Luna',source:t.source});
     a.logs=a.logs.slice(0,300);
  }
  function chats(a,now=Date.now()){
@@ -136,6 +150,6 @@ const Quota=(()=>{
    const s=Math.floor((n-Date.now())/1000),d=Math.floor(s/86400);
    return (d?d+' 天 ':'')+pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
  }
- return {date,time,stamp,round,activationRange,resetPreview,future,next,frequency,overlap,delay,suggest,prepare,archive,inventory,chats,chatDue,chatTargets,cleanup,remaining};
+ return {date,time,stamp,round,activationRange,resetPreview,future,next,frequency,overlap,delay,planning,suggest,prepare,archive,inventory,chats,chatDue,chatTargets,cleanup,remaining};
 })();
 if(typeof module!=='undefined')module.exports=Quota;

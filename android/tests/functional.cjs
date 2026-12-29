@@ -19,6 +19,15 @@ assert.equal(eligible([activation]),1);
 assert.equal(eligible([activation,activation]),0);
 for(const change of [{changed:true},{owned:'other'},{due:2},{days:1},{pending:true},{archived:false},{confirmed:false},{verdict:'duplicate'},{tag:'invalid'}])
  assert.equal(eligible([{...activation,...change}]),0);
+const stale={logs:[{activation:true,due:fixed-300000,checked:fixed}],tasks:[],delays:{five:8,week:0}};
+const inferred=Q.planning(stale,fixed);
+assert.equal(inferred.five.reset,fixed+17700000);
+assert.equal(inferred.week.reset,fixed+604500000);
+assert.equal(Q.suggest(inferred,fixed).delay,8);
+assert.equal(stale.five,undefined);
+assert.equal(Q.planning(stale,fixed+18000000).five,undefined);
+assert.equal(Q.planning({...stale,five:{reset:fixed+1}},fixed).five.reset,fixed+1);
+assert.equal(Q.planning({...stale,logs:[{activation:false,due:fixed}]},fixed).five,undefined);
 let cases=0;
 for(let mask=1;mask<128;mask++)for(let i=0;i<7;i++)for(const delta of [-1,0,1]){
  const t=fixed+i*86400000;
@@ -103,7 +112,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.18.0'},'发现 Android 新版',true],[{version:'1.17.0'},'当前已是最新版本',false],[{version:'1.17.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.19.0'},'发现 Android 新版',true],[{version:'1.18.0'},'当前已是最新版本',false],[{version:'1.18.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -276,6 +285,31 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
    portalResult(receipt);portalResult(receipt);
    if(!t.archived||x.logs.length!==1||!x.logs[0].result.includes('改期未核实'))throw Error('completed edit');
  });
+ await page.evaluate(()=>{
+   close();busy=false;calls.length=0;
+   const other=state.accounts.find(x=>x!==a);other.pc=null;other.at=Date.now()-900000;
+   other.five=null;other.week=null;other.tasks=[];
+   other.logs=[{source:'cloud',due:Date.now()-3600000,checked:Date.now(),activation:true,title:'fixture',result:'完成'}];
+   const selected=a.id,initial=a.at;
+   accounts();run('accountSync',other.id);
+   const request=calls.pop();
+   if(request.account!==other.id||!request.background)throw Error('sync wrong target');
+   portalResult({...request,code:'network'});
+   if(a.id!==selected||a.at!==initial)throw Error('profile changed');
+   close();newEditor(other);
+   const pending=calls.pop();
+   if(!pending||pending.mode!=='sync'||planner(editor).five)throw Error('must sync before inference');
+   $('#name').value='keep';$('#clock').value='09:43';$('#clock').dispatchEvent(new Event('input',{bubbles:true}));
+   portalResult({...pending,code:'network'});
+   if(!planner(editor).five?.inferred||other.five||$('#clock').value!=='09:43'||$('#name').value!=='keep')throw Error('fallback, cache or form');
+   $('#kind').value='five';$('#kind').dispatchEvent(new Event('change',{bubbles:true}));
+   if(formTask().due!==Q.round(other.logs[0].due+18000000+Number(editor.delays.five)*60000))throw Error('reset delay');
+   run('editorSync','');
+   portalResult({...calls.pop(),code:'usage',five:{reset:Date.now()+900000,left:65},week:{reset:Date.now()+9000000,left:84}});
+   if(planner(editor).five.inferred||other.five.left!==65||a.at!==initial)throw Error('prefer synced quota');
+   close();go('log');if(!document.querySelector('.runTime strong')||!document.body.innerText.includes('计划'))throw Error('history time');
+ });
+ console.log('PASS per-profile sync, sync before inference, preserving manual edits, real reset precedence, prominent times');
  assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

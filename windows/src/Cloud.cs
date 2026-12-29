@@ -28,6 +28,7 @@ partial class MainWin : Window
         return "请创建一次性定时任务，在 " + when.ToString("yyyy-MM-dd HH:mm",CultureInfo.InvariantCulture) +
             "（UTC"+zone+"）执行，不重复。请选择 GPT-6 Luna、轻度推理。任务内容为“只回复数字 1。不要调用工具。"+(tag==""?"":" ["+tag+"]")+"”";
     }
+    Action syncEditor;
     void Cloud()
     {
         var owner=p;
@@ -37,7 +38,15 @@ partial class MainWin : Window
         var name=Edit(editing==null?"":editing.Title);
         var prepared=editing??new CloudTask{Tagged=true};
         name.MaxLength=48;
-        var view=e.View(owner);
+        var view=e.PlannerView(owner);
+        bool attempted=false,busySync=false,editedTime=false,setting=false;
+        var syncInfo=Txt(view==null?"等待同步":"上次同步 "+U.Stamp(view.At)+(e.Online(owner)?"":" · 本机执行需登录该账号"),12,Blue,true);
+        Func<Snapshot> planning=()=>attempted?Planning.View(owner,e.PlannerView(owner),U.Now):e.PlannerView(owner);
+        Func<int,bool> inferred=k=>{
+            var source=e.PlannerView(owner);
+            var next=planning();
+            return attempted&&next!=null&&next.Target(k)>0&&(source==null||source.Target(k)!=next.Target(k));
+        };
         var kind=Pick(new[]{"自定义时间","下一次五小时额度重置","下一次周额度重置"},0);
         var shift=DelayField(owner,kind,true);
         var fields=new MomentFields(this,editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
@@ -45,11 +54,11 @@ partial class MainWin : Window
         var estimate=Txt("",13,Blue,true);
         Action<long> showRange=due=>{
             estimate.Text=due>U.Now?"预计激活范围  "+U.ActivationRange(due)+"   ·   官网排期前后约 5 分钟":"";
-            if(estimate.Text!="")estimate.Text+="\n"+U.ResetPreview(due,e.View(owner),U.Now);
+            if(estimate.Text!="")estimate.Text+="\n"+U.ResetPreview(due,e.PlannerView(owner),U.Now);
             estimate.Visibility=estimate.Text==""?Visibility.Collapsed:Visibility.Visible;
         };
         var error=Txt("",12,Red);
-        var suggested=Btn("填入建议时间",()=>fields.Set(SuggestedTime(e.View(owner),owner)),Soft,Blue);
+        var suggested=Btn("填入建议时间",()=>fields.Set(SuggestedTime(planning(),owner)),Soft,Blue);
         var custom=Field("快捷设置",suggested);
         var delay=Field("重置后延迟（分钟）",shift);
         var right=new Grid();
@@ -126,13 +135,13 @@ partial class MainWin : Window
             bool manual=kind.SelectedIndex==0;
             delay.Visibility=calculatedBox.Visibility=manual?Visibility.Collapsed:Visibility.Visible;
             fields.Visibility=custom.Visibility=manual?Visibility.Visible:Visibility.Collapsed;
-            var snap=e.View(owner);
+            var snap=planning();
             var suggestion=Snapshot.Suggest(snap,owner:owner);
             if(manual)
             {
                 if(fields.Value>DateTime.Now&&!TimeZoneInfo.Local.IsInvalidTime(fields.Value)&&!TimeZoneInfo.Local.IsAmbiguousTime(fields.Value))
                     showRange(U.Unix(fields.Value));
-                suggested.Content=suggestion.Due>0?(suggestion.Kind==3?"周重置":"5 小时重置")+"后 "+suggestion.Delay+" 分钟  ·  "+
+                suggested.Content=suggestion.Due>0?(inferred(suggestion.Kind)?"推算 · ":"")+(suggestion.Kind==3?"周重置":"5 小时重置")+"后 "+suggestion.Delay+" 分钟  ·  "+
                     U.Local(MinuteCeiling(suggestion.Due)).ToString("MM/dd HH:mm"):"从现在起 5 分钟后";
                 note.Text=registered?"原时间  "+U.Stamp(editing.Due)+"   ·   自动同步后会重新核对官网时间。":editing!=null?(editing.Due<=U.Now?"原草稿已过期，已预填新的建议时间。请核对后再创建。":"仅修改当前草稿，保存后保留在此账号下。"):"点击日期或时间选择，支持鼠标滚轮和键盘。";
                 return;
@@ -149,11 +158,29 @@ partial class MainWin : Window
             resetDue=snap==null?0:snap.Proposed(k,mins);
             showRange(resetDue);
             calculated.Text=resetDue==0?"暂无有效重置时间":U.Local(MinuteCeiling(resetDue)).ToString("yyyy年M月d日  ddd    HH:mm",Chinese);
-            note.Text=resetDue==0?"请选择自定义时间或刷新额度。":"重置时间  "+U.Stamp(snap.Target(k))+"    ·    云端按分钟向上取整";
+            note.Text=resetDue==0?(busySync?"正在同步额度…":"暂无可靠时间，请同步额度或选择自定义时间。"):(inferred(k)?"按本账号激活记录推算重置  ":"重置时间  ")+U.Stamp(snap.Target(k))+"    ·    云端按分钟向上取整";
         };
-        kind.SelectionChanged+=(s,args)=>{error.Text="";refresh();};
+        kind.SelectionChanged+=(s,args)=>{error.Text="";refresh();if(kind.SelectedIndex>0&&!attempted&&(planning()==null||planning().Target(kind.SelectedIndex+1)<=U.Now)&&syncEditor!=null)syncEditor();};
         shift.TextChanged+=(s,args)=>{error.Text="";refresh();};
-        fields.Changed+=()=>{error.Text="";refresh();};
+        fields.Changed+=()=>{if(!setting)editedTime=true;error.Text="";refresh();};
+        Button sync=null;
+        Action request=async()=>{
+            if(busySync||preview||refreshForm!=refresh)return;
+            busySync=true;sync.IsEnabled=false;syncInfo.Text="正在同步此账号额度…";
+            string message=await SyncQuota(owner);
+            if(refreshForm!=refresh||owner!=p)return;
+            attempted=true;busySync=false;sync.IsEnabled=true;
+            var s=planning();
+            syncInfo.Text=message+(inferred(2)||inferred(3)?" · "+(inferred(2)?"5h ":"")+(inferred(3)?"周 ":"")+"重置按本账号激活记录推算，仅供参考":"");
+            if(editing==null&&!editedTime&&mode==0&&kind.SelectedIndex==0&&Snapshot.Suggest(s,owner:owner).Due>U.Now)
+            {
+                setting=true;fields.Set(SuggestedTime(s,owner));setting=false;
+            }
+            refresh();
+        };
+        sync=Btn("同步额度",request,Soft,Blue);
+        syncEditor=request;
+        if(!preview&&!history&&Planning.Stale(view,U.Now))sync.Loaded+=(sender,args)=>{if(!attempted)request();};
         refreshForm=refresh;
         refresh();
         Func<long> read=()=>{
@@ -168,6 +195,7 @@ partial class MainWin : Window
                 {error.Text="所选时刻无效或存在时区歧义，请调整时间。";return 0;}
                 return due;
             }
+            if(busySync&&(kind.SelectedIndex!=0||(!editedTime&&editing==null))){error.Text="请等待同步完成。";return 0;}
             if(kind.SelectedIndex!=0 && resetDue==0)
             {error.Text="请选择有效的重置时间或自定义时间。";return 0;}
             var when=kind.SelectedIndex==0?fields.Value:U.Local(MinuteCeiling(resetDue));
@@ -255,7 +283,7 @@ partial class MainWin : Window
             Toast("已复制时间和任务内容，请在对应账号的 ChatGPT 中粘贴并确认。");
         });
         Add(Box(V(
-            Row(heading,Txt("GPT-6 Luna  ·  轻度",12,Blue,true)),
+            Row(heading,H(Pad(Txt("GPT-6 Luna  ·  轻度",12,Blue,true),0,8,10),sync)),syncInfo,
             Field("任务名称（可选，仅在本机显示）",name),
             Field("重复",frequencies),weekly,triggers,
             Field("计划时间  ·  本机时区",timeArea),
@@ -510,6 +538,27 @@ partial class MainWin : Window
                 TaskbarIdentity.ReadWindow(testWindow)!=TaskbarIdentity.Id)
                 throw new Exception("taskbar ID mismatch");
             File.WriteAllText(Path.Combine(dir,"taskbar.txt"),"PASS process + WPF HWND: "+TaskbarIdentity.Id);
+            if(args.Contains("--check-quota"))
+            {
+                string temp=U.Root;
+                try
+                {
+                    U.Root=args.SkipWhile(x=>x!="--check-quota").Skip(1).First();
+                    Directory.CreateDirectory(temp);
+                    var saved=Config.Load();
+                    foreach(var profile in saved.Accounts)
+                    {
+                        UsageResult data=null;
+                        int match=await RecheckWebOwner(profile,async web=>{data=await ReadUsage(web);});
+                        bool confirmed=match==1&&data!=null&&await RecheckWebOwner(profile)==1;
+                        File.AppendAllText(Path.Combine(temp,"usage-check.txt"),
+                            "owner="+match+" checked="+confirmed+" five="+(confirmed&&data.five!=null&&data.five.Read(18000)!=null&&data.five.reset>0)+
+                            " week="+(confirmed&&data.week!=null&&data.week.Read(604800)!=null&&data.week.reset>0)+Environment.NewLine);
+                    }
+                }
+                finally{U.Root=temp;}
+                Application.Current.Shutdown();return;
+            }
             if(args.Contains("--check-schedule"))
             {
                 string temp=U.Root;

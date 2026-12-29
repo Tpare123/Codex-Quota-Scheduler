@@ -49,6 +49,7 @@ partial class MainWin : Window
     public MainWin(Engine engine, bool previewMode)
     {
         e = engine;
+        e.QuotaSync=SyncQuota;
         preview = previewMode;
         Title = U.Title;
         SourceInitialized += (s,args) => {
@@ -83,7 +84,7 @@ partial class MainWin : Window
         var acct = Btn("", Accounts, "#1A2F4C");
         acct.Content = V(Txt("账号管理     ⇄", 11, "#ABBFDE"), Pad(account, 0, 7), Pad(footer, 0, 5));
         acct.HorizontalContentAlignment = HorizontalAlignment.Left;
-        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.17.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
+        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.18.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
         DockPanel.SetDock(bottom, Dock.Bottom);
         side.Children.Add(bottom);
         nav = Pad(V(), 13, 0, 13);
@@ -107,7 +108,12 @@ partial class MainWin : Window
             e.SelectProfile(selected, false);
             Go(page);
         };
-        refreshAccount=Btn("刷新",async()=>{if(page==2)await ScanLocal();else await e.Refresh(p.Home,true,true);});
+        refreshAccount=Btn("刷新",async()=>{
+            if(page==2)await ScanLocal();
+            else if(page==3&&syncEditor!=null)syncEditor();
+            else if(!e.IsTarget(p))Toast(await SyncQuota(p));
+            else await e.Refresh(p.Home,true,true);
+        });
         var head = Pad(V(Row(Row(picker, Pad(Btn("管理账号", Accounts), 8)),
                              Pad(H(clock, Pad(ProjectButton(),10), Pad(refreshAccount,8)),16)),
                          Pad(Row(header, sub),0,13)),0,0,0,13);
@@ -136,11 +142,12 @@ partial class MainWin : Window
         e.Changed += () =>
         {
             if (page != 5 && page != 3 || body.Children.Count == 0 || account.Text != p.DisplayName() ||
-                account.ToolTip as string != LoginStatus() ||
+                (page!=3 && account.ToolTip as string != LoginStatus()) ||
                 account.Tag as string != p.Id || picker.Items.Count != cfg.Accounts.Count)
                 Render();
             else
             {
+                account.ToolTip=LoginStatus();
                 Paint();
                 if (refreshForm != null) refreshForm();
             }
@@ -328,6 +335,7 @@ partial class MainWin : Window
         picker.ToolTip = AccountLabel(p) + " · 选择账号只切换管理视图";
         loadingPicker = false;
         refreshForm = null;
+        syncEditor = null;
         nav.Children.Clear();
         body.Children.Clear();
         live.Clear();
@@ -369,7 +377,7 @@ partial class MainWin : Window
         }
         if (e.Errors.ContainsKey(p.Home) && page != 1)
             Add(Box(Txt(e.Errors[p.Home], 13, Red), "#FFF1ED", 12));
-        if (!e.Online(p) && p.Owner != "" && page != 1 && page != 2)
+        if (!e.Online(p) && p.Owner != "" && page != 1 && page != 2 && page != 3)
             Add(Box(Row(Txt((q == null ? "暂无额度快照" : "上次同步 " + U.Stamp(q.At)) +
                       "。可预设计划，本机执行需登录该账号。", 12, Ink),
                 Btn("跟随当前登录",()=> { e.SelectProfile(p, true); Go(0); })), "#FFF5EC", 10));

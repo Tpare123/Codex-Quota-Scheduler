@@ -20,3 +20,9 @@ body.dark{--bg:#0e1727;--paper:#17243a;--line:#2b3b58;--text:#eef4ff;--muted:#aa
 #sheet [data-op="deleteCloud"] svg{width:19px;height:19px;flex:none}
 #sheet [data-op="deleteCloud"]:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 .task .activationRange,#expected .activationRange{display:block;color:var(--blue);font-weight:600;line-height:1.55;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.runTime{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.runTime strong{font-size:24px;line-height:1.25;letter-spacing:.01em}
+.runTime span{background:var(--bg);font-weight:600;font-size:14px;border-radius:9px;padding:5px 9px}
+#syncStatus:not(:empty){display:block;margin:6px 0 10px}
+.line:has([data-op=accountSync]){flex-wrap:wrap}

@@ -26,6 +26,7 @@ $opts+='/resource:extension\verify.js,verify.js'
 $opts+='/resource:extension\cleanup.js,cleanup.js'
 $opts+='/resource:extension\chat.js,chat.js'
 $opts+='/resource:extension\mutate.js,mutate.js'
+$opts+='/resource:..\android\app\src\main\assets\usage.js,usage.js'
 & "$fw\csc.exe" @opts @refs src\*.cs
 if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
 if($PhoneTests){& .\work\TestHost.exe --checks;exit $LASTEXITCODE}

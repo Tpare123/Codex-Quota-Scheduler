@@ -225,8 +225,8 @@ partial class MainWin : Window
     }
     string AccountSummary(Profile profile)
     {
-        var q = e.View(profile);
-        if (!e.Online(profile) || q == null)
+        var q = e.PlannerView(profile);
+        if (q == null || !e.Online(profile)&&q.At<U.Now-300)
             return (q == null ? "等待同步" : q.Mask + " · 上次同步 " + U.Stamp(q.At)) + " · 可预设计划";
         var next = profile.Plans.Where(x=>x.Enabled && x.Due>0).OrderBy(x=>x.Due).FirstOrDefault();
         return q.Mask + "  ·  " + q.Plan + "   |   5h " + (q.Five == null ? "—" : q.Five.Left + "%") +
@@ -324,10 +324,24 @@ partial class MainWin : Window
                                      });
             var create = Btn("排期", () => { e.SelectProfile(a, false);win.Close();Go(3); },Soft,Blue);
             create.IsEnabled = a.Owner != "";
-            var buttons = H(Pad(rename,7,0,7), choose, Pad(create,7));
+            var summary=Txt(AccountSummary(a),13,e.Online(a)?Teal:Muted,true);
+            var syncInfo=Txt("",12,Blue);
+            syncInfo.Visibility=Visibility.Collapsed;
+            Button sync=null;
+            sync=Btn("同步",async()=>{
+                sync.IsEnabled=false;
+                syncInfo.Visibility=Visibility.Visible;
+                syncInfo.Text="正在同步此账号的额度…";
+                syncInfo.Text=await SyncQuota(a);
+                summary.Text=AccountSummary(a);
+                sync.IsEnabled=true;
+                if(page==3&&p==a&&refreshForm!=null)refreshForm();
+            },Soft,Blue);
+            sync.IsEnabled=a.Owner!="";
+            var buttons = H(Pad(rename,7,0,7), choose, Pad(sync,7), Pad(create,7));
             var remove = Btn("删除", () =>
             {
-                if (e.Busy(a) || e.Jobs.ContainsKey(a.Id))
+                if (syncing.ContainsKey(a) || e.Busy(a) || e.Jobs.ContainsKey(a.Id))
                 {
                     MessageBox.Show(win,"正在同步或执行，请完成后再删除。","暂时无法删除",MessageBoxButton.OK,MessageBoxImage.Information);
                     return;
@@ -347,7 +361,7 @@ partial class MainWin : Window
             buttons.Children.Add(Pad(remove,7));
             list.Children.Add(Pad(
                 Box(V(Row(label, buttons),
-                      Pad(Txt(AccountSummary(a),13,e.Online(a)?Teal:Muted,true),0,9),
+                      Pad(summary,0,9),syncInfo,
                       Pad(Txt((e.Online(a) ? "在线" : "未连接") + "   ·   " + id + "   ·   " + a.Home, 12, Muted),
                           0, 8)),
                     Pale, 11),
@@ -416,6 +430,7 @@ partial class MainWin : Window
 #if CHECK_UI
         if (preview)
         {
+            if(Descendants<Button>(list).Count(b=>(b.Content as string)=="同步")!=cfg.Accounts.Count)throw new Exception("missing sync button");
             if(Descendants<Button>(list).Count(b=>(b.Content as string)=="删除")!=cfg.Accounts.Count)
                 throw new Exception("missing delete button");
             CaptureDialog(win,cfg.Accounts.Count==1?"single-account":"accounts");return;

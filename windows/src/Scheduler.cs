@@ -28,6 +28,12 @@ partial class Engine
             return Data.Accounts.FirstOrDefault(x => x.Id == Data.Selected) ?? empty;
         }
     }
+    public Func<Profile,Task<string>> QuotaSync;
+    public Snapshot PlannerView(Profile p)
+    {
+        var q=View(p);
+        return p.Cached!=null && p.Cached.Owner==p.Owner && (q==null||p.Cached.At>q.At)?p.Cached:q;
+    }
     public Snapshot View(Profile p)
     {
         Snapshot s;

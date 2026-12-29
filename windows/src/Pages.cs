@@ -314,7 +314,7 @@ partial class MainWin : Window
     void Logs()
     {
         var rows=cfg.Accounts.Where(a=>allRuns || a==p).SelectMany(a=>a.Log.Select(x=>new {Owner=a, Run=x}))
-            .OrderByDescending(z=>z.Run.Started>0?z.Run.Started:z.Run.At).ToList();
+            .OrderByDescending(z=>z.Run.Started>0?z.Run.Started:z.Run.Due>0?z.Run.Due:z.Run.At).ToList();
         Add(Row(Txt(rows.Count+" 条记录    ·    本机时区",13,Muted),
             H(Btn(allRuns?"只看当前账号":"全部账号",()=>{allRuns=!allRuns;Go(4);},Soft,Blue),
               Pad(Btn("数据目录",()=>Desk.Open(U.Root)),8))));
@@ -325,13 +325,19 @@ partial class MainWin : Window
         foreach(var row in rows)
         {
             var owner=row.Owner; var x=row.Run;
-            string when=x.Started>0?U.Stamp(x.Started):x.Due>0?"计划 "+U.Stamp(x.Due):"记录于 "+U.Stamp(x.At);
+            var when=U.Local(x.Started>0?x.Started:x.Due>0?x.Due:x.At);
+            string label=x.Started>0?"执行":x.Due>0?"计划":x.Source.StartsWith("云端")?"核验":"记录";
+            var stamp=Box(V(Txt(when.ToString("HH:mm:ss"),19,Ink,true),
+                Pad(Txt(when.ToString("MM/dd")+" · "+label,12,Blue,true),0,3)),Soft,9,9,false);
+            stamp.MinWidth=111;
+            stamp.VerticalAlignment=VerticalAlignment.Center;
             bool duplicate=x.WebStatus=="已完成 · 同编号多条";
             var status=Box(Txt("  "+x.Outcome()+"  ",12,x.Failed?Red:duplicate?"#975814":x.Unknown?Muted:Teal,true),
                 x.Failed?"#FFF1ED":duplicate?"#FFF3E3":"#E6F7F2",5,7,false);
-            var left=V(Row(Txt(x.What+"    ·    "+x.Source,14,Ink,true),Txt(when,12,Muted)),
+            var info=V(Txt(x.What+"    ·    "+x.Source,14,Ink,true),
                 Pad(Txt(x.Account==""?owner.AccountStamp():x.Account,13,Muted),0,6),
                 Pad(Txt(x.Title!=""?x.Title:x.Detail,13,Ink),0,5));
+            var left=new DockPanel();left.Children.Add(Pad(stamp,0,0,14));left.Children.Add(info);
             Add(Box(Row(Pad(left,0,0,14),H(status,Pad(Btn("详情",()=>Details(owner,x)),10))),"White",16),9);
         }
     }

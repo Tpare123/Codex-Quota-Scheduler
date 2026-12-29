@@ -759,6 +759,26 @@ class Tests
                 }
                 U.Root = Path.Combine(Path.GetTempPath(), "ShiQiTests-" + Guid.NewGuid().ToString("N"));
                 int code = 0;
+                Ok(MainWin.UsagePage("https://chatgpt.com/settings/usage?tab=limits#top")&&MainWin.UsagePage("https://chatgpt.com/codex/settings/usage/")&&
+                    !MainWin.UsagePage("https://chatgpt.com.example.com/settings/usage")&&!MainWin.UsagePage("http://chatgpt.com/settings/usage")&&
+                    !MainWin.UsagePage("https://chatgpt.com/settings/usage/other"),"usage URL allows parameters, exact host and path only");
+                var acct=new Profile{Owner="test",FiveDelay=9,WeekDelay=7};
+                var now=U.Now;
+                var expired=new Snapshot{Owner=acct.Owner,Five=new WindowData{Reset=now-3600},Week=new WindowData{Reset=now-7200}};
+                var act=new Entry{Source="云端 · 官网核验",What="轻量激活",WebStatus="官网已完成",At=now,Due=now-1800};
+                acct.Log.Add(act);
+                var proposed=Planning.View(acct,expired,now);
+                Ok(proposed.Target(2)==act.Due+18000&&proposed.Target(3)==act.Due+604800,"verified activation time, not check time");
+                Ok(expired.Target(2)<now&&Snapshot.Suggest(proposed,owner:acct).Delay==9,"suggest only, independent delay");
+                Ok(Planning.View(new Profile{Owner="other"},expired,now)==null,"wrong profile rejected");
+                act.Failed=true;
+                Ok(Planning.View(acct,expired,now)==expired,"ignore failed runs");
+                act.Failed=false;act.Due=now-20000;
+                Ok(Planning.View(acct,expired,now).Target(2)<now,"never roll an expired five hour window");
+                act.Due=now-300;expired.Five.Reset=now+50;
+                Ok(Planning.View(acct,expired,now).Target(2)==now+50,"prefer synced reset");
+                act.WebStatus="已完成 · 同编号多条";
+                Ok(Planning.View(acct,expired,now)==expired,"ignore ambiguous activations");
                 string json = "{\"tag_name\":\"v1.10.0\",\"assets\":[{\"name\":\"CodexQuotaScheduler-1.10.0-Windows.zip\"}]}";
                 Ok(System.Net.ServicePointManager.SecurityProtocol == (System.Net.SecurityProtocolType)0, "use system TLS defaults for GitHub");
                 Ok(Releases.ReadVersion(json) > new Version(1,9,0), "numeric version comparison");

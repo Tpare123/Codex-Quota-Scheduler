@@ -76,7 +76,7 @@ partial class MainWin
     }
     // Reopen the visible account page in the same WebView2 profile before committing.
     // A login can change while the scheduled task form is open.
-    static async Task<int> RecheckWebOwner(Profile a)
+    static async Task<int> RecheckWebOwner(Profile a,Func<WebView2,Task> readQuota=null)
     {
         var web=new WebView2();
         var host=new Window{Content=web,Width=1024,Height=780,Opacity=0,ShowInTaskbar=false,
@@ -95,7 +95,7 @@ partial class MainWin
             core.Settings.IsGeneralAutofillEnabled=false;
             core.NewWindowRequested+=(s,args)=>args.Handled=true;
             core.PermissionRequested+=(s,args)=>args.State=CoreWebView2PermissionState.Deny;
-            core.NavigationStarting+=(s,args)=>{if(!AccountPage(args.Uri))args.Cancel=true;};
+            core.NavigationStarting+=(s,args)=>{if(!AccountPage(args.Uri)&&(readQuota==null||!UsagePage(args.Uri)))args.Cancel=true;};
             core.Navigate(AccountUrl);
             for(int i=0;i<24;i++)
             {
@@ -103,7 +103,12 @@ partial class MainWin
                 if(!AccountPage(core.Source))continue;
                 var value=U.Json().Deserialize<string>(await web.ExecuteScriptAsync(SettingsAddress));
                 if(!AccountPage(core.Source)||value=="login")return 0;
-                if(!String.IsNullOrEmpty(value))return CompareAddress(a,value);
+                if(!String.IsNullOrEmpty(value))
+                {
+                    int match=CompareAddress(a,value);
+                    if(match==1&&readQuota!=null)await readQuota(web);
+                    return match;
+                }
             }
             return 0;
         }

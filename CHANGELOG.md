@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.18.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.18.0) · 2026-12-30
+
+Windows 和 Android 支持从账号管理和激活页同步指定账号。排期优先读取真实额度，缺少重置时间时标注同账号激活记录推算值。执行记录放大时间并标明来源，按显示时间排序。
+
+Windows and Android now sync individual accounts from Accounts and the activation editor. The editor tries live quota first and labels estimates from the same account’s activation history when resets are missing. History highlights and sorts by the displayed timestamp and identifies its source.
+
 ## [v1.17.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.17.0) · 2026-12-30
 
 预览同时显示预计 5 小时重置时间。周额度已用完或按本周平均用量预计先耗尽时，显示周重置时间。
