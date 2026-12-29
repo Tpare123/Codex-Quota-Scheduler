@@ -33,7 +33,8 @@ namespace ShiQi
         {
             return cfg.Accounts.Where(a=>SameOwner(owner,a)).SelectMany(a=>a.Cloud)
                 .Where(t=>t!=editing && t.CleanedAt==0 &&
-                    (CloudTask.Overlaps(t.Due,t.RepeatDays,due,days) || CloudTask.Overlaps(t.PriorDue,t.PriorDays,due,days)))
+                    (CloudTask.Overlaps(t.Due,t.RepeatDays,due,days) || CloudTask.Overlaps(t.PriorDue,t.PriorDays,due,days) ||
+                    (t.Then!=null&&!t.Then.Delete&&CloudTask.Overlaps(t.Then.Due,t.Then.Days,due,days))))
                 .OrderByDescending(t=>t.Confirmed || t.SubmissionPending).FirstOrDefault();
         }
         public static bool ScheduledAt(Config cfg,Profile owner,long due)

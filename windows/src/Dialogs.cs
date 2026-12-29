@@ -298,6 +298,17 @@ partial class MainWin : Window
         var list = V(Txt("已保存的账号", 20, Ink, true),
             Pad(Txt("自动记住识别过的账号和上次额度。选择账号即可预设任务，同一登录目录只执行当前账号的本机计划。", 13, Muted),0,8,0,10));
         var win = Dialog("账号管理", list, 660);
+        var all=Btn("一键同步全部",()=>SyncAll(),Soft,Blue);
+        var autoSync=Check("打开软件时自动同步全部账号",cfg.SyncOnOpen);
+        autoSync.Click+=(s,args)=>{cfg.SyncOnOpen=autoSync.IsChecked==true;cfg.Save();};
+        var progress=Txt("",12,Blue,true);
+        Action update=()=>{
+            all.IsEnabled=!batchActive&&cfg.Accounts.Any(a=>a.Owner!="");
+            progress.Text=batchStatus;
+            progress.Visibility=batchStatus==""?Visibility.Collapsed:Visibility.Visible;
+        };
+        list.Children.Add(Row(autoSync,all));
+        list.Children.Add(progress);
         if(cfg.Accounts.Count>0)
             list.Children.Add(Pad(Row(Txt(cfg.FollowLogin ? "当前视图随登录切换" : "已固定查看档案",13,Blue,true),
                 Btn("跟随当前登录",()=>{e.SelectProfile(p,true);win.Close();Go(0);})),0,4,0,8));
@@ -333,11 +344,18 @@ partial class MainWin : Window
                 syncInfo.Visibility=Visibility.Visible;
                 syncInfo.Text="正在同步此账号的额度…";
                 syncInfo.Text=await SyncQuota(a);
+                batchResults[a]=syncInfo.Text;
                 summary.Text=AccountSummary(a);
-                sync.IsEnabled=true;
+                sync.IsEnabled=!batchActive;
                 if(page==3&&p==a&&refreshForm!=null)refreshForm();
             },Soft,Blue);
-            sync.IsEnabled=a.Owner!="";
+            update+=()=>{
+                sync.IsEnabled=a.Owner!=""&&!batchActive;
+                summary.Text=AccountSummary(a);
+                string value;
+                syncInfo.Visibility=batchResults.TryGetValue(a,out value)?Visibility.Visible:Visibility.Collapsed;
+                syncInfo.Text=value??"";
+            };
             var buttons = H(Pad(rename,7,0,7), choose, Pad(sync,7), Pad(create,7));
             var remove = Btn("删除", () =>
             {
@@ -413,6 +431,8 @@ partial class MainWin : Window
             string h=folder;
             list.Children.Add(Pad(Btn("重新添加当前登录  ·  "+h,()=>{win.Close();Reconnect(h);},Soft,Blue),0,6));
         }
+        update();
+        if(!preview){BatchChanged+=update;win.Closed+=(s,args)=>BatchChanged-=update;}
         if(!cfg.Accounts.Any(a=>a.Home.Equals(Config.DefaultHome(),StringComparison.OrdinalIgnoreCase)))
             list.Children.Add(Pad(Btn("连接当前 Codex 账号",()=>{win.Close();Reconnect(Config.DefaultHome());},Soft,Blue),0,6));
         list.Children.Add(Pad(H(Btn("添加已有目录", () => add(input.Text.Trim(), false)),

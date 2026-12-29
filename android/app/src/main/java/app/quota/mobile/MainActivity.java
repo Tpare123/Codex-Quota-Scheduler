@@ -78,9 +78,16 @@ public class MainActivity extends Activity {
     void call(String fn,JSONObject value){
         runOnUiThread(()->{if(alive)ui.evaluateJavascript("window."+fn+"("+value+")",null);});
     }
+    private boolean stopped;
+    @Override protected void onStop(){stopped=true;super.onStop();}
+    @Override protected void onStart(){
+        super.onStart();
+        if(stopped&&ui!=null&&web==null)ui.evaluateJavascript("window.syncOnOpen?.()",null);
+        stopped=false;
+    }
     void back(){
         if(ui==null){finish();return;}
-        if(web!=null){web.finish("cancel","");return;}
+        if(web!=null&&!web.background()){web.finish("cancel","");return;}
         ui.evaluateJavascript("window.back?.()",r->{if(!"true".equals(r))moveTaskToBack(true);});
     }
     // Android 13+ registers OnBackInvokedCallback in onCreate. Only older OS versions use this path.
@@ -135,6 +142,12 @@ public class MainActivity extends Activity {
                     if(!exact())startActivity(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",Uri.parse("package:"+getPackageName())));
                     else startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE",getPackageName()));
                 }catch(Exception e){Toast.makeText(MainActivity.this,"请在系统设置中允许通知和闹钟",Toast.LENGTH_LONG).show();}
+            });
+        }
+        @JavascriptInterface public void cancelCreate(String account,String id,long due){
+            runOnUiThread(()->{
+                if(web!=null&&"create".equals(web.mode)&&!web.committed&&web.req.optString("account").equals(account)
+                    &&web.req.optString("id").equals(id)&&web.req.optLong("due")==due)web.finish("cancel","");
             });
         }
         @JavascriptInterface public void portal(String json){

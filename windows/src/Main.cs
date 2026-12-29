@@ -84,7 +84,7 @@ partial class MainWin : Window
         var acct = Btn("", Accounts, "#1A2F4C");
         acct.Content = V(Txt("账号管理     ⇄", 11, "#ABBFDE"), Pad(account, 0, 7), Pad(footer, 0, 5));
         acct.HorizontalContentAlignment = HorizontalAlignment.Left;
-        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.18.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
+        var bottom = Pad(V(Pad(Btn("连接手机", PhoneSettings, "#1A2F4C", "White"),0,0,0,7), acct, Pad(Txt("Windows   ·   v1.19.0", 11, "#8198BC"), 8, 17)), 14, 0, 14, 19);
         DockPanel.SetDock(bottom, Dock.Bottom);
         side.Children.Add(bottom);
         nav = Pad(V(), 13, 0, 13);
@@ -259,7 +259,10 @@ partial class MainWin : Window
             CleanupTick();
         };
         pulse.Start();
+        long opened=U.Now;
         await e.Refresh(p.Home, false, true);
+        starting=false;
+        if(cmd!="--activate"&&cmd!="--toggle")SyncAll(true,opened);
         if (cmd == "--activate")
             Command(cmd);
     }
@@ -277,10 +280,12 @@ partial class MainWin : Window
             Toast(cfg.Paused ? "已暂停本地计划" : "已恢复本地计划");
             return;
         }
+        bool reopened=!starting&&!IsVisible;
         Show();
         WindowState = WindowState.Normal;
         Activate();
         Go(cmd == "--plans" ? 1 : cmd == "--queue" ? 2 : cmd == "--cloud" ? 3 : cmd == "--log" ? 4 : 0);
+        if(reopened&&cmd!="--activate")SyncAll(true);
         if (cmd == "--activate")
             Manual();
     }
@@ -409,6 +414,7 @@ partial class MainWin : Window
         }
         foreach (var f in live)
             f();
+        if(batchActive&&toastAt+9<U.Now){notice.Foreground=B(Blue);notice.Text=batchStatus;return;}
         if (toastAt + 9 < U.Now)
         {
             notice.Foreground = B(Muted);

@@ -112,7 +112,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.19.0'},'发现 Android 新版',true],[{version:'1.18.0'},'当前已是最新版本',false],[{version:'1.18.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.20.0'},'发现 Android 新版',true],[{version:'1.19.0'},'当前已是最新版本',false],[{version:'1.19.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -157,7 +157,8 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  console.log('PASS PC masks, multiple clocks, smart mode, positive receipt required, changed time detection');
  await page.addInitScript(()=>{
    window.calls=[];
-   window.Device={pc:s=>window.request=JSON.parse(s),load:()=>localStorage.quota,save:s=>{localStorage.quota=s;return true},portal:s=>calls.push(JSON.parse(s)),exact:()=>false};
+   const db=JSON.parse(localStorage.quota);db.syncOnOpen=false;localStorage.quota=JSON.stringify(db);
+   window.Device={cancelCreate:(account,id,due)=>window.stopped={account,id,due},pc:s=>window.request=JSON.parse(s),load:()=>localStorage.quota,save:s=>{localStorage.quota=s;return true},portal:s=>calls.push(JSON.parse(s)),exact:()=>false};
  });
  await page.reload();
  await page.evaluate(()=>{
@@ -310,6 +311,53 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
    close();go('log');if(!document.querySelector('.runTime strong')||!document.body.innerText.includes('计划'))throw Error('history time');
  });
  console.log('PASS per-profile sync, sync before inference, preserving manual edits, real reset precedence, prominent times');
+ await page.evaluate(()=>{
+   close();busy=false;calls.length=0;state.pc='';state.accounts=state.accounts.slice(0,2);
+   for(const x of state.accounts){x.pc='';x.tasks=[];x.deleteChats=false;x.at=0}
+   state.selected=state.accounts[0].id;go('home');accounts();
+   if(batch||$('#autoQuota').checked)throw Error('disabled startup sync');
+   $('#autoQuota').click();syncOnOpen();syncAll();
+   if(calls.length!==1||calls[0].account!==a.id)throw Error('duplicate batch');
+   portalResult({...calls[0],code:'login'});
+ });
+ await page.waitForFunction(()=>calls.length===2);
+ await page.evaluate(()=>{
+   const second=calls[1];if(second.account===a.id||second.mode!=='sync'||!second.background)throw Error('second account');
+   portalResult({...second,code:'usage',five:{left:80,reset:Date.now()+3600000},week:{left:95,reset:Date.now()+7200000}});
+ });
+ await page.waitForFunction(()=>!batch);
+ await page.evaluate(()=>{
+   if(!batchLabel.includes('1 / 2')||a.at||!state.accounts[1].at)throw Error('batch counts');
+   close();calls.length=0;go('tasks');
+   const fixture=()=>({source:'cloud',id:uid(),days:0,due:Q.round(Date.now()+86400000),tag:'SQ-AA01234567',title:'pending',kind:'custom'});
+   const start=()=>{const t=fixture();a.tasks=[t];portal(a,'create',t);return [t,calls.pop(),a.id+'/'+t.id]};
+   let [t,req,key]=start();
+   run('edit',key);
+   if(stopped.id!==t.id||reserve(a.id,t.id,req.due)||!editor)throw Error('edit must revoke old submit');
+   portalResult({...req,code:'cancel'});close();
+   [t,req,key]=start();
+   run('del',key);if(!a.tasks.includes(t))throw Error('required confirmation');
+   run('cancelCreation',key);
+   if(a.tasks.length||reserve(a.id,t.id,req.due))throw Error('cancel before send');
+   portalResult({...req,code:'cancel'});
+   [t,req,key]=start();
+   if(!reserve(a.id,t.id,req.due))throw Error('reserve edit');
+   run('edit',key);run('bump','30');run('create','');
+   if(!t.followUp||calls.length)throw Error('did not queue edit');
+   portalResult({...req,code:'found',submitted:true});
+   const edit=calls.pop();
+   if(edit?.mode!=='edit'||edit.priorDue!==req.due||edit.due!==req.due+1800||edit.tag!==req.tag)throw Error('original identity changed');
+   portalResult({...edit,code:'found'});
+   [t,req,key]=start();
+   if(!reserve(a.id,t.id,req.due))throw Error('reserve delete');
+   run('del',key);run('cancelCreation',key);
+   portalResult({...req,code:'ambiguous',submitted:true});
+   if(calls.length||!t.followUp||!a.tasks.includes(t))throw Error('unsafe deletion');
+   portalResult({...req,mode:'check',code:'found'});
+   const del=calls.pop();if(del?.mode!=='delete'||del.tag!==req.tag)throw Error('deferred delete');
+   portalResult({...del,code:'deleted'});if(a.tasks.length)throw Error('verified deletion');
+ });
+ console.log('PASS sync batch isolation and recovery, pre-send cancellation, edit and delete after verified receipt');
  assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

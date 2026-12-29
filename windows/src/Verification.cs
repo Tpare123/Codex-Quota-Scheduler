@@ -207,7 +207,7 @@ partial class MainWin
                 {
                     if(page!=1 && page!=4)return;
                     if(!item.Archived && (item.Confirmed || item.SubmissionPending || item.Verdict=="ambiguous") && item.Result=="" && item.CleanedAt==0 &&
-                        (item.CheckedAt==0 || item.CheckVersion<3 || (item.SubmissionPending && item.CheckedAt+300<U.Now) ||
+                        (item.CheckedAt==0 || item.CheckVersion<3 || ((item.SubmissionPending||item.Then!=null) && item.CheckedAt+300<U.Now) ||
                         (item.RepeatDays==0 && item.Due+120<U.Now && (item.CheckedAt<item.Due+120 || (item.CheckedAt+600<U.Now && item.Due+86400>U.Now)))) && cfg.Accounts.Contains(account))
                         await CheckOne(account,item);
                 }
@@ -242,6 +242,8 @@ partial class MainWin
         if((code=="done" || code=="completedNoTime") && task.OwnedBy(owner) && task.Due<=U.Now && task.CompletedAt==0)
         {task.CompletedAt=U.Now;task.CompletionEstimated=true;}
         e.Save();
+        ApplyAfterCreate(owner,task);
+        foreach(var other in owner.Cloud.Where(c=>c!=task&&c.Then!=null).ToArray())ApplyAfterCreate(owner,other);
     }
     static string StoredPlan(Config saved,Profile owner,Plan plan)
     {

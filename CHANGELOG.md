@@ -2,6 +2,16 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.19.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.0) · 2026-12-30
+
+Windows 和 Android 账号管理新增「一键同步全部」，默认打开软件时自动同步，可关闭。逐个处理已保存账号，个别账号失败不会中断其余账号。
+
+创建云端任务时即可编辑或删除。发送前停止旧提交，发送后保存修改或删除请求，核实原任务后处理。核验完成前原计划仍可能执行。
+
+Windows and Android can sync all profiles from Accounts and on launch by default. The startup option can be disabled. A failed profile does not block the rest.
+
+Edit or cancel a cloud task during creation. Before dispatch the old submission stops. After dispatch, a change waits for verification of the original task. The old schedule may still run until the change is confirmed.
+
 ## [v1.18.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.18.0) · 2026-12-30
 
 Windows 和 Android 支持从账号管理和激活页同步指定账号。排期优先读取真实额度，缺少重置时间时标注同账号激活记录推算值。执行记录放大时间并标明来源，按显示时间排序。

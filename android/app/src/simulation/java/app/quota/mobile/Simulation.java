@@ -13,7 +13,7 @@ public class Simulation extends MainActivity {
         String page="<main>offline</main>";
         String path=r.getUrl().getPath();
         if("/settings/account".equals(path))page="<main>demo@example.org</main>";
-        if("/codex/settings/usage".equals(path))page="<main>5 小时限额<br>68% 剩余<br>重置于 23:57<br>每周限额<br>91% 剩余<br>重置于 明天 21:17</main>";
+        if("/settings/usage".equals(path)||"/codex/settings/usage".equals(path))page="<main>5 小时限额<br>68% 剩余<br>重置于 23:57<br>每周限额<br>91% 剩余<br>重置于 明天 21:17</main>";
         if("/scheduled".equals(path))try{
             page=script("sim.html").replace("DUE_SECONDS",Long.toString(spec.optLong("due")));
         }catch(IOException e){throw new RuntimeException(e);}

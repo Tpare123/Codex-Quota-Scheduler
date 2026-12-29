@@ -99,6 +99,7 @@ partial class MainWin : Window
     {
         if(!cfg.Accounts.Contains(a) || a.Owner==""){Toast("请先连接此账号");return;}
         if(task!=null && !a.Cloud.Contains(task))return;
+        if(task!=null&&StopUnsent(task))Toast("已停止原提交，修改后再创建");
         if(p!=a)e.SelectProfile(a,false);
         Go(3,task);
     }
@@ -113,6 +114,13 @@ partial class MainWin : Window
     {
         if(!a.Cloud.Contains(c))return;
         string detail=Identity(a)+"\n"+c.Title+"   "+c.Schedule();
+        if(creatingNow.ContainsKey(c)||c.SubmissionPending||c.Then!=null||checking.Contains(c)&&c.Confirmed){
+            if(!Ask("确认取消并删除这条任务？\n\n"+detail+"\n\n未提交时立即取消。若已发送，将核验原任务并删除云端及本机记录。核验前原计划仍可能执行。"))return;
+            if(!a.Cloud.Contains(c)||c.Archived)return;
+            if(StopUnsent(c)||c.CanSubmit()){a.Cloud.Remove(c);e.Save();Toast("已取消未提交的任务");}
+            else AfterSubmission(a,c,true);
+            return;
+        }
         if(!c.CanSubmit())
         {
             bool sync=c.Confirmed&&c.Tagged&&!c.SubmissionPending;
@@ -175,9 +183,12 @@ partial class MainWin : Window
         if(!c.CanSubmit() || login || c.Next()<=U.Now)
             tools.Children.Add(TaskButton(login?"登录账号":"官网管理",()=>OpenCloud(a,c,true)));
         tools.Children.Add(TaskButton(submitting.Contains(c)?"同步中…":busy?"检验中…":"自动检验",()=>VerifyCloud(a,c),Blue,Soft));
-        if(!c.SubmissionPending)tools.Children.Add(TaskButton("编辑",()=>OpenEditor(a,c)));
+        foreach(UIElement action in tools.Children)action.IsEnabled=!busy&&c.Then==null;
+        bool editable=!busy||creatingNow.ContainsKey(c)||checking.Contains(c)&&(c.SubmissionPending||c.Confirmed)&&c.PriorDue==0;
+        tools.Children.Add(TaskButton("编辑",()=>OpenEditor(a,c)));
         tools.Children.Add(TaskButton("删除",()=>DeleteTask(a,c),Red));
-        tools.IsEnabled=!busy && cleaning!=a;
+        tools.IsEnabled=editable&&cleaning!=a;
+        if(!busy&&c.Then!=null)tools.Children.Add(TaskButton("重新核验",()=>VerifyCloud(a,c),Blue,Soft));
         string kind=c.Confirmed?"云端":!c.CanSubmit()?"待核实":"草稿";
         string result=submitting.Contains(c)?"正在校验并提交…":busy?"正在核对官网账号和任务…":DescribeCheck(c.Verdict);
         if(!busy && c.CanSubmit() && c.Verdict=="empty" && c.Next()>U.Now)
@@ -187,6 +198,8 @@ partial class MainWin : Window
         if(c.RepeatDays==0 && c.Confirmed && !c.OwnedBy(a) && !busy)result+=" · 不自动清理";
         if(c.RepeatDays!=0 && c.Verdict=="found" && !busy)result="已验证创建 · 重复规则和时间匹配";
         if(c.PriorDue>0 && c.Verdict=="tag")result="编号匹配 · 改期时间仍待核实";
+        if(c.Then!=null)result=(c.Then.Delete?"待删除":("待改至 "+U.Stamp(c.Then.Due)))+
+            " · "+(busy?"正在核验原任务":DescribeCheck(c.Verdict))+"，原计划仍可能执行";
         string rule=c.RepeatDays==0?"单次":CloudTask.Frequency(c.RepeatDays);
         string summary=rule+"激活  ·  GPT-6 Luna 轻度  ·  仅回复「1」";
         if(c.Verdict=="content")summary=rule+"计划  ·  官网指令不符，请核对原任务";

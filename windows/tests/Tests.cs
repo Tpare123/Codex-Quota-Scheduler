@@ -763,6 +763,27 @@ class Tests
                     !MainWin.UsagePage("https://chatgpt.com.example.com/settings/usage")&&!MainWin.UsagePage("http://chatgpt.com/settings/usage")&&
                     !MainWin.UsagePage("https://chatgpt.com/settings/usage/other"),"usage URL allows parameters, exact host and path only");
                 var acct=new Profile{Owner="test",FiveDelay=9,WeekDelay=7};
+                var creating=new CloudTask{Tagged=true,SubmissionPending=true,Due=U.Now+7200};
+                acct.Cloud.Add(creating);
+                var change=new AfterCreate{Owner=acct.Owner,Id=creating.Id,Due=creating.Due+3600,Original=creating.Due};
+                creating.Then=change;
+                var persisted=U.Json().Deserialize<Profile>(U.Json().Serialize(acct));
+                var pending=persisted.Cloud.Single();
+                Ok(pending.Then.Matches(persisted,pending)&&!pending.Then.Ready(persisted,pending),"post-submit intent persists without premature action");
+                pending.RecordCheck("wrong");
+                Ok(!pending.Then.Ready(persisted,pending),"wrong login blocks queued edit");
+                pending.RecordCheck("ambiguous");
+                Ok(!pending.Then.Ready(persisted,pending),"ambiguous receipt cannot change cloud task");
+                pending.RecordCheck("found");
+                Ok(pending.Then.Ready(persisted,pending),"matching receipt releases edit");
+                pending.Then.Delete=true;
+                Ok(pending.Then.Ready(persisted,pending),"matching receipt releases delete");
+                pending.Due++;
+                Ok(!pending.Then.Ready(persisted,pending),"changed time invalidates deferred operation");
+                pending.Due--;pending.RecordCheck("done");
+                Ok(!pending.Then.Ready(persisted,pending),"completed task never deleted through pending action");
+                acct.Cloud.Clear();
+                Ok(U.Json().Deserialize<Config>("{}").SyncOnOpen&&!U.Json().Deserialize<Config>("{\"SyncOnOpen\":false}").SyncOnOpen,"auto-sync defaults on, respects opt-out");
                 var now=U.Now;
                 var expired=new Snapshot{Owner=acct.Owner,Five=new WindowData{Reset=now-3600},Week=new WindowData{Reset=now-7200}};
                 var act=new Entry{Source="云端 · 官网核验",What="轻量激活",WebStatus="官网已完成",At=now,Due=now-1800};

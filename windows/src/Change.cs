@@ -107,7 +107,12 @@ partial class MainWin {
                 c.RecordCheck(code);e.Save();Toast(c.Archived?"官网任务已完成，已移至执行记录。未删除官网记录。":DescribeCheck(code)+"，已保留本机记录");
             }
         }catch(Exception){Toast("官网操作未能核实，请检查原任务");}
-        finally{submitting.Remove(c);if(!quitting && page==1)Render();}
+        finally{
+            submitting.Remove(c);
+            if(!quitting&&page==1)Render();
+            if(!quitting&&cfg.Accounts.Contains(a))
+                foreach(var other in a.Cloud.Where(t=>t!=c&&t.Then!=null).ToArray())ApplyAfterCreate(a,other);
+        }
     }
 }
 }

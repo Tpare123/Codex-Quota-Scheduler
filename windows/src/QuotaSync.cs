@@ -86,6 +86,41 @@ partial class MainWin
         return partial;
     }
     readonly Dictionary<Profile,Task<string>> syncing=new Dictionary<Profile,Task<string>>();
+    bool batchActive,starting=true;
+    string batchStatus="";
+    readonly Dictionary<Profile,string> batchResults=new Dictionary<Profile,string>();
+    event Action BatchChanged=delegate{};
+    async void SyncAll(bool automatic=false,long startup=0)
+    {
+        if(preview||quitting||batchActive||automatic&&!cfg.SyncOnOpen)return;
+        var profiles=cfg.Accounts.Where(a=>a.Owner!="").OrderByDescending(a=>a==p).ToArray();
+        if(profiles.Length==0)return;
+        batchActive=true;
+        batchResults.Clear();
+        int done=0,success=0;
+        try{
+            foreach(var a in profiles){
+                if(quitting)return;
+                if(!cfg.Accounts.Contains(a))continue;
+                batchStatus="同步全部账号  "+(done+1)+" / "+profiles.Length;
+                batchResults[a]="正在同步…";BatchChanged();
+                var before=e.PlannerView(a);
+                bool refreshed=startup>0&&before!=null&&before.At>=startup&&e.Online(a)&&before.Target(before.DefaultKind())>U.Now;
+                string message=refreshed?"已同步 Codex · "+U.Stamp(before.At):await SyncQuota(a);
+                if(quitting)return;
+                var after=e.PlannerView(a);
+                if(refreshed||after!=null&&after!=before&&after.Owner==a.Owner)success++;
+                batchResults[a]=message;
+                if(a==p&&page==3&&refreshForm!=null)refreshForm();
+                done++;
+            }
+        }
+        finally{
+            batchActive=false;
+            batchStatus="已同步 "+success+" / "+done+" 个账号"+(success<done?" · 其余请检查登录或网络":"");
+            if(!quitting){BatchChanged();Toast(batchStatus);}
+        }
+    }
     async Task<string> SyncQuota(Profile a)
     {
         Task<string> running;

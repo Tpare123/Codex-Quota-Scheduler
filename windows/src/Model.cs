@@ -142,7 +142,7 @@ public class Config
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
     }
     public bool Paused, Wake, AutoStart, Quiet, CloseExit;
-    public bool FollowLogin = true, LanEnabled = true;
+    public bool FollowLogin = true, LanEnabled = true, SyncOnOpen = true;
     public int Guard = 0;
     public static string PathName
     {
@@ -455,6 +455,7 @@ public class CloudTask
     }
     public bool Archived;
     public bool Confirmed, WebAcknowledged, Tagged, SubmissionPending;
+    public AfterCreate Then;
     public long CheckedAt, PriorDue, SubmittedDue, CompletedAt, CleanedAt;
     public string SubmissionOwner="";
     public bool CompletionEstimated;

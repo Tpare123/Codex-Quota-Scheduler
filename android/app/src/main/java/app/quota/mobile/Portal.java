@@ -24,7 +24,8 @@ final class Portal {
     int generation;
     String chatScript,verify,create,clean,usage,notice,mutation;
     boolean changing(){return mode.equals("edit")||mode.equals("delete");}
-    boolean background(){return "scanChats".equals(mode)||"chat".equals(mode)||changing()||"sync".equals(mode)&&req.optBoolean("background");}
+    boolean background(){return "scanChats".equals(mode)||"chat".equals(mode)||changing()||"create".equals(mode)||
+        ("sync".equals(mode)||"check".equals(mode))&&req.optBoolean("background");}
     Portal(MainActivity a,JSONObject j){
         app=a;req=j;mode=j.optString("mode");email=j.optString("email");profile="q_"+j.optString("account");tag=j.optString("tag");
     }

@@ -33,9 +33,10 @@ partial class MainWin : Window
     {
         var owner=p;
         var editing=draft;
-        bool registered=editing!=null && editing.Confirmed;
+        bool registered=editing!=null && (editing.Confirmed||editing.SubmissionPending);
+        var queued=editing!=null&&editing.Then!=null&&!editing.Then.Delete?editing.Then:null;
         bool history=registered && editing.Result!="";
-        var name=Edit(editing==null?"":editing.Title);
+        var name=Edit(queued!=null?queued.Title:editing==null?"":editing.Title);
         var prepared=editing??new CloudTask{Tagged=true};
         name.MaxLength=48;
         var view=e.PlannerView(owner);
@@ -49,7 +50,7 @@ partial class MainWin : Window
         };
         var kind=Pick(new[]{"自定义时间","下一次五小时额度重置","下一次周额度重置"},0);
         var shift=DelayField(owner,kind,true);
-        var fields=new MomentFields(this,editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
+        var fields=new MomentFields(this,queued!=null?U.Local(queued.Due):editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
         var note=Txt("",12,Muted);
         var estimate=Txt("",13,Blue,true);
         Action<long> showRange=due=>{
@@ -69,7 +70,7 @@ partial class MainWin : Window
         var timeArea=new Grid();
         timeArea.Children.Add(fields);
         timeArea.Children.Add(calculatedBox);
-        int selected=prepared.RepeatDays;
+        int selected=queued!=null?queued.Days:prepared.RepeatDays;
         int mode=selected==0?0:selected==127?1:selected==31?2:3;
         int week=mode==3?selected:0;
         var heading=Txt("",16,Ink,true);
@@ -228,7 +229,15 @@ partial class MainWin : Window
             string title=mode!=0?"轻量激活":(kind.SelectedIndex==0?"自定义时间":
                 Plan.Kinds[kind.SelectedIndex+1]+" +"+shift.Text.Trim()+" 分钟")+" · 轻量激活";
             if(!String.IsNullOrWhiteSpace(name.Text))title=name.Text.Trim();
+            if(editing!=null&&editing.PriorDue==0&&(editing.SubmissionPending||editing.Then!=null||
+                editing.Confirmed&&(creatingNow.ContainsKey(editing)||checking.Contains(editing)))){
+                if(editing.Archived||editing.Result!=""){error.Text="原任务已结束，请返回列表。";return;}
+                if(mode==0&&kind.SelectedIndex>0)owner.RememberDelay(kind.SelectedIndex+1,int.Parse(shift.Text));
+                AfterSubmission(owner,editing,false,stamp,days(),title,!open);
+                Go(1);Toast("已保存修改，核验原任务后自动处理");return;
+            }
             try {
+                registered=editing!=null&&editing.Confirmed;
                 if(registered) owner.Reschedule(editing,stamp,title,days());
                 else {owner.SaveDraft(editing,stamp,title,days());if(editing==null)owner.Cloud.Last().Id=prepared.Id;}
             }
@@ -288,7 +297,7 @@ partial class MainWin : Window
             Field("重复",frequencies),weekly,triggers,
             Field("计划时间  ·  本机时区",timeArea),
             estimate,Pad(note,0,4),error,
-            Pad(registered?H(Primary("保存并自动检验",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
+            Pad(registered?H(Primary(editing.SubmissionPending?"保存并等待核验":"保存并自动检验",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
                 H(Primary("创建并自动检验",()=>save(true)),Pad(Btn(editing==null?"保存草稿":"保存修改",()=>save(false)),8),Pad(copy,8)),0,16))));
         if(registered)
         {
@@ -686,6 +695,18 @@ partial class MainWin : Window
             other.Cloud.Add(new CloudTask{Title="每周重置 +5 分钟 · 轻量激活",Due=U.Now+9300});
             CheckDraft(other);
             CheckRecurrence(other);
+            var inflight=new CloudTask{Title="Pending",Due=U.Now+7200,Tagged=true};
+            other.Cloud.Add(inflight);
+            submitting.Add(inflight);
+            bool stopped=false;
+            creatingNow[inflight]=()=>{stopped=true;};
+            var previewRow=CloudRow(other,inflight);
+            var enabledActions=Descendants<Button>(previewRow).Where(b=>b.IsEnabled).Select(b=>b.Content as string).ToArray();
+            if(!enabledActions.SequenceEqual(new[]{"编辑","删除"})||!StopUnsent(inflight)||!stopped)
+                throw new Exception("in-flight creation actions unavailable");
+            inflight.SubmissionPending=true;
+            if(StopUnsent(inflight))throw new Exception("cannot abort after dispatch");
+            submitting.Remove(inflight);creatingNow.Remove(inflight);other.Cloud.Remove(inflight);
             var reopened=Config.Load().Accounts.Single(x=>x.Id==other.Id);
             if(reopened.ResetDelay(2)!=7 || reopened.ResetDelay(3)!=0 ||
                QueuePlan(reopened,reopened.Cached).Delay!=0 ||

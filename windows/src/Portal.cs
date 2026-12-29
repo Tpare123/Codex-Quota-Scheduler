@@ -200,7 +200,9 @@ partial class MainWin
             Pad(address,0,5),Pad(state,0,7),Pad(controls,0,6)),18,12,18,12);
         var layout=new DockPanel(); DockPanel.SetDock(head,Dock.Top);layout.Children.Add(head);layout.Children.Add(web);window.Content=layout;
         portalOpen.Add(item);
+        if(creating)creatingNow[item]=()=>{followUp=false;window.Close();};
         window.Closed+=(s,a)=>{
+            creatingNow.Remove(item);
             portalOpen.Remove(item);
             disposed=true;timer.Stop();deadline.Stop();web.Dispose();
             submitting.Remove(item);
@@ -308,7 +310,20 @@ partial class MainWin
                     var sent=await web.ExecuteScriptAsync(@"(()=>{const node=document.getElementById('sq-active');return typeof node?.sqCommit==='function'?node.sqCommit():null;})()");
                     if(disposed)return;
                     if(sent=="true"){item.MarkSubmitted(owner);e.Save();}
-                    if(sent=="false"){CloudGuard.NotSent(cfg,owner,item);window.Close();return;}
+                    if(sent=="false"){
+                        CloudGuard.NotSent(cfg,owner,item);
+                        var next=item.Then;
+                        if(next!=null&&next.Matches(owner,item)&&item.CanSubmit()){
+                            followUp=false;window.Close();item.Then=null;
+                            if(next.Delete)owner.Cloud.Remove(item);
+                            else try{owner.SaveDraft(item,next.Due,next.Title,next.Days);}
+                                catch(Rule ex){Toast(ex.Message);e.Save();return;}
+                            e.Save();
+                            if(!next.Delete&&!next.LocalOnly)OpenCloud(owner,item);
+                            return;
+                        }
+                        window.Close();return;
+                    }
                     if(sent!="true"){window.Close();return;}
                     return;
                 }
