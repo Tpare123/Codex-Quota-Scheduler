@@ -92,7 +92,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.17.0'},'发现 Android 新版',true],[{version:'1.16.0'},'当前已是最新版本',false],[{version:'1.16.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.17.0'},'发现 Android 新版',true],[{version:'1.16.1'},'当前已是最新版本',false],[{version:'1.16.1-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -251,6 +251,15 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await respond('scanChats','scanned',activation.tag+'@/c/00000000-0000-4000-8000-000000000001');await respond('chat','chatSent');await respond('scanChats','scanned');
  await page.waitForFunction(()=>!chatBatch);
  assert.match(await page.innerText('#sheet'),/匹配 0 条/);
+ await page.evaluate(()=>{
+   close();const x=state.accounts[0],due=Date.now()-900000;
+   const t={id:'stale',tag:'SQ-123456ABCD',source:'cloud',confirmed:true,priorDue:due+180000,due,requested:due};
+   x.tasks=[t];x.logs=[];
+   const receipt={account:x.id,id:t.id,tag:t.tag,mode:'check',code:'completedNoTime'};
+   portalResult({...receipt,code:'ambiguous'});if(t.archived)throw Error('ambiguous edit');
+   portalResult(receipt);portalResult(receipt);
+   if(!t.archived||x.logs.length!==1||!x.logs[0].result.includes('改期未核实'))throw Error('completed edit');
+ });
  assert.deepEqual(errors,[]);console.log('PASS touch UI, two accounts, save/reload, delays, weekday edit, deletion guards, usage parser, '+views+' viewport/theme/page checks');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

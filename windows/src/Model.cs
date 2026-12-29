@@ -345,7 +345,12 @@ public class Profile
     {
         foreach(var task in Cloud)
         {
-            if(task.Archived || task.RepeatDays!=0 || task.PriorDue!=0 || task.Due<=0)continue;
+            if(task.Archived || task.RepeatDays!=0 || task.Due<=0)continue;
+            // A completed one-shot can outlive an unconfirmed edit. Keep both times for audit.
+            bool unresolved=task.PriorDue!=0;
+            if(unresolved && (!task.Confirmed || !task.Tagged || task.SubmissionPending || task.PriorDays!=0 ||
+                task.PriorDue<0 || task.CheckVersion<3 || task.CheckedAt<Math.Max(task.PriorDue,task.Due) ||
+                task.CheckedAt>U.Now || task.Verdict!="completedNoTime"))continue;
             bool manual=!String.IsNullOrEmpty(task.Result);
             bool duplicates=task.Verdict=="duplicatesDone";
             bool completed=task.CompletedAt>0 || task.CleanedAt>0 ||
@@ -357,6 +362,7 @@ public class Profile
             string info=manual?"已手动登记执行结果。":duplicates?
                 "官网同一编号有多条已完成的单次任务，合并展示。执行次数和额度变化无法确认，不自动清理。":
                 "官网显示单次任务已完成。额度变化未知。";
+            if(unresolved)info+=" 改期未核实。原计划 "+U.Stamp(task.PriorDue)+"，申请改至 "+U.Stamp(task.Due)+"。";
             var run=new Entry{At=at,Due=task.Due,Ref=task.Id,Title=task.Title,Account=AccountStamp(),
                 Source=manual?"云端 · 手动登记":"云端 · 官网核验",What="轻量激活",Failed=task.Result=="失败",
                 WebStatus=manual?"":duplicates?"已完成 · 同编号多条":"官网已完成",

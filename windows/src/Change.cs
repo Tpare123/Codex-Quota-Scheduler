@@ -104,7 +104,7 @@ partial class MainWin {
                 CloudGuard.UpdateClaim(a,c,false);
                 c.RecordCheck(code);if(CloudGuard.HasClaim(a,c))c.MarkSubmitted(a);a.Cleanup.OnCloudSaved();nextSweep=0;e.Save();Toast("已核验官网新排期");
             }else{
-                c.RecordCheck(code);e.Save();Toast(DescribeCheck(code)+"，已保留本机记录");
+                c.RecordCheck(code);e.Save();Toast(c.Archived?"官网任务已完成，已移至执行记录。未删除官网记录。":DescribeCheck(code)+"，已保留本机记录");
             }
         }catch(Exception){Toast("官网操作未能核实，请检查原任务");}
         finally{submitting.Remove(c);if(!quitting && page==1)Render();}

@@ -90,7 +90,7 @@ function prefs(){
  title('调度')+card(line('激活聊天清理','按账号扫描，永久删除仅回复「1」的激活聊天',btn('选择账号','pickChats'))+(a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.16.0',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.16.1',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -315,14 +315,16 @@ window.portalResult=r=>{
    toast(r.code==='chatSent'?'已提交聊天删除，以官网为准':r.code==='skip'?'未能安全核实聊天，已跳过':msg);
    setTimeout(advance,450);return;
  }
+ const finishedEdit=t?.priorDue>0&&t.confirmed&&!t.pending&&t.tag===r.tag&&
+   !t.days&&!t.priorDays&&t.due>0&&Math.max(t.priorDue,t.due)<=Date.now()&&r.code==='completedNoTime';
  if(r.mode==='delete'||r.mode==='edit'){
    if(!t||t.tag!==r.tag||!t.confirmed||t.requested!==r.due*1000)return toast('任务已变化，请重新检验');
-   if(r.mode==='delete'){
+   if(r.mode==='delete'&&!finishedEdit){
      if(r.code==='deleted'){x.tasks=x.tasks.filter(v=>v!==t);msg='已核验官网删除结果，已移除本机记录'}
      else{t.checked=Date.now();t.message=msg+' · 已保留本机记录'}
      save();render();toast(msg);return;
    }
-   if(!['found','paused'].includes(r.code)){t.message=msg+' · 改期未核实';save();render();toast(t.message);return}
+   if(!finishedEdit&&!['found','paused'].includes(r.code)){t.message=msg+' · 改期未核实';save();render();toast(t.message);return}
  }
  if(r.mode==='sync'&&r.code!=='cancel')x.syncError=r.code==='usage'?(!r.five||!r.week?'官网只返回了一项额度，未显示的额度暂时无法确认。':''):msg+(x.at?'。上方时间与余额为上次同步结果。':'');
  if(r.code==='usage'){
@@ -334,9 +336,9 @@ window.portalResult=r=>{
    if(r.mode==='create'&&r.submitted===true&&t.sent&&t.requested===t.due&&!t.days)t.submittedDue=t.due;
    if(r.code==='cleaned'){t.removed=true}
    if(r.code==='unsent'){t.sent=false;t.pending=false}
-   if(['done','completedNoTime','duplicatesDone'].includes(r.code)){
+   if(['done','completedNoTime','duplicatesDone'].includes(r.code)&&(!t.priorDue||finishedEdit||r.code==='done')){
      t.completed=t.completed||Date.now();t.verdict=r.code==='duplicatesDone'?'duplicate':'completed';
-     t.pending=false;t.confirmed=true;Q.archive(x,t,'官网已完成 · 未提供实际执行时间');msg='已归入执行记录';
+     t.pending=false;t.confirmed=true;Q.archive(x,t,finishedEdit?'官网已完成 · 改期未核实。原计划 '+Q.stamp(t.priorDue)+'，申请改至 '+Q.stamp(t.due):'官网已完成 · 未提供实际执行时间');msg='已归入执行记录';
    }
    if(['found','paused'].includes(r.code)){
      if(t.priorDue&&t.originalOwner===x.id&&!t.days)t.submittedDue=t.due;
@@ -391,7 +393,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.16.0';
+const version=native?.version?.()||'1.16.1';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+

@@ -129,6 +129,18 @@ class Tests
                 p.ArchiveCompleted();p.ArchiveCompleted();
                 Ok(p.Log.Count==3 && p.Cloud.Count(x=>x.Archived)==3 && old.Archived && group.Archived && manual.Archived,
                    "verified and manual completion archived once, active and ambiguous remain");
+                var held=new Profile();
+                var finishedEdit=new CloudTask{Due=due,PriorDue=due+180,Tagged=true,Confirmed=true};
+                var futureEdit=new CloudTask{Due=due,PriorDue=U.Now+600,Tagged=true,Confirmed=true};
+                var recurringEdit=new CloudTask{Due=due,PriorDue=due+180,PriorDays=1,Tagged=true,Confirmed=true};
+                var ambiguousEdit=new CloudTask{Due=due,PriorDue=due+180,Tagged=true,Confirmed=true};
+                held.Cloud.AddRange(new[]{finishedEdit,futureEdit,recurringEdit,ambiguousEdit});
+                foreach(var t in held.Cloud)t.RecordCheck("completedNoTime");
+                ambiguousEdit.RecordCheck("ambiguous");
+                held.ArchiveCompleted();held.ArchiveCompleted();
+                Ok(finishedEdit.Archived&&held.Log.Count==1&&held.Log[0].Detail.Contains("改期未核实")&&
+                   finishedEdit.PriorDue==due+180&&held.Log[0].Ended==0,"completed unconfirmed reschedule leaves pending list once");
+                Ok(!futureEdit.Archived&&!recurringEdit.Archived&&!ambiguousEdit.Archived,"future, recurring and ambiguous edits stay pending");
                 var item=p.Log.Single(x=>x.Ref==old.Id);
                 Ok(item.Ended==0 && item.Started==0 && item.Due==due && item.At==old.CheckedAt && item.Outcome()=="官网已完成" &&
                     item.Account==p.AccountStamp(),"archive does not invent run time or quota result");

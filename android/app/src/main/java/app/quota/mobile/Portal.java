@@ -201,6 +201,10 @@ final class Portal {
             if(!at(page,LIST)||(!"unknown".equals(result)&&same<(clear?4:2))||result.equals("loading")||result.equals("outside")||result.equals("null")){
                 later(520,()->probe(n-1,result,same));return;
             }
+            if(changing()&&!committed&&"completedNoTime".equals(result)&&req.optLong("priorDue")>0
+                &&req.optInt("days")==0&&req.optInt("priorDays")==0){
+                recheck(()->finish(result,""));return;
+            }
             if(changing()&&!committed){
                 if(mode.equals("edit")&&Arrays.asList("found","paused").contains(result)){
                     recheck(()->finish(result,""));return;

@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.16.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.16.1) · 2026-12-29
+
+修复单次云端任务改期未确认、官网已完成但未提供运行时间时仍留在待办的问题。新旧时间都已过且核验通过后移至执行记录，保留两个计划时间，不删除官网历史。
+
+Completed one-time tasks no longer get stuck after an unconfirmed reschedule. Once both times have passed and completion is verified, history retains both times without deleting the website record.
+
 ## [v1.16.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.16.0) · 2026-12-28
 
 Windows / Android · 默认在云端任务创建或改期成功后清理超过 24 小时的激活聊天。可改为每天、每周或关闭。重复编号和本机缺少记录的聊天按链接分别核验，要求官网任务标识和唯一回复「1」。无法确定完成时间时从首次发现计时。自动删除不可恢复。
