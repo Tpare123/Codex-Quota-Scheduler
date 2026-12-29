@@ -42,6 +42,12 @@ partial class MainWin : Window
         var shift=DelayField(owner,kind,true);
         var fields=new MomentFields(this,editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
         var note=Txt("",12,Muted);
+        var estimate=Txt("",13,Blue,true);
+        Action<long> showRange=due=>{
+            estimate.Text=due>U.Now?"预计激活范围  "+U.ActivationRange(due)+"   ·   官网排期前后约 5 分钟":"";
+            if(estimate.Text!="")estimate.Text+="\n"+U.ResetPreview(due,e.View(owner),U.Now);
+            estimate.Visibility=estimate.Text==""?Visibility.Collapsed:Visibility.Visible;
+        };
         var error=Txt("",12,Red);
         var suggested=Btn("填入建议时间",()=>fields.Set(SuggestedTime(e.View(owner),owner)),Soft,Blue);
         var custom=Field("快捷设置",suggested);
@@ -92,6 +98,7 @@ partial class MainWin : Window
         }
         long resetDue=0;
         refresh=()=>{
+            showRange(0);
             bool recurring=mode!=0;
             heading.Text=recurring?"重复轻量激活":"单次轻量激活";
             for(int i=0;i<4;i++)highlight((Button)frequencies.Children[i],i==mode);
@@ -110,6 +117,7 @@ partial class MainWin : Window
                     return;
                 }
                 long upcoming=CloudTask.NextTime(days(),fields.Value,U.Now);
+                showRange(upcoming);
                 nextText.Text=upcoming==0?"暂无可用时间":"下次  "+U.Local(upcoming).ToString("M月d日 ddd  HH:mm",Chinese);
                 note.Text=CloudTask.Frequency(days())+" "+fields.Value.ToString("HH:mm")+
                     (registered?"   ·   将自动核对官网重复规则。":"   ·   持续重复，直到在 ChatGPT 中暂停或删除。");
@@ -122,6 +130,8 @@ partial class MainWin : Window
             var suggestion=Snapshot.Suggest(snap,owner:owner);
             if(manual)
             {
+                if(fields.Value>DateTime.Now&&!TimeZoneInfo.Local.IsInvalidTime(fields.Value)&&!TimeZoneInfo.Local.IsAmbiguousTime(fields.Value))
+                    showRange(U.Unix(fields.Value));
                 suggested.Content=suggestion.Due>0?(suggestion.Kind==3?"周重置":"5 小时重置")+"后 "+suggestion.Delay+" 分钟  ·  "+
                     U.Local(MinuteCeiling(suggestion.Due)).ToString("MM/dd HH:mm"):"从现在起 5 分钟后";
                 note.Text=registered?"原时间  "+U.Stamp(editing.Due)+"   ·   自动同步后会重新核对官网时间。":editing!=null?(editing.Due<=U.Now?"原草稿已过期，已预填新的建议时间。请核对后再创建。":"仅修改当前草稿，保存后保留在此账号下。"):"点击日期或时间选择，支持鼠标滚轮和键盘。";
@@ -137,6 +147,7 @@ partial class MainWin : Window
             }
             int k=kind.SelectedIndex+1;
             resetDue=snap==null?0:snap.Proposed(k,mins);
+            showRange(resetDue);
             calculated.Text=resetDue==0?"暂无有效重置时间":U.Local(MinuteCeiling(resetDue)).ToString("yyyy年M月d日  ddd    HH:mm",Chinese);
             note.Text=resetDue==0?"请选择自定义时间或刷新额度。":"重置时间  "+U.Stamp(snap.Target(k))+"    ·    云端按分钟向上取整";
         };
@@ -248,7 +259,7 @@ partial class MainWin : Window
             Field("任务名称（可选，仅在本机显示）",name),
             Field("重复",frequencies),weekly,triggers,
             Field("计划时间  ·  本机时区",timeArea),
-            Pad(note,0,4),error,
+            estimate,Pad(note,0,4),error,
             Pad(registered?H(Primary("保存并自动检验",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
                 H(Primary("创建并自动检验",()=>save(true)),Pad(Btn(editing==null?"保存草稿":"保存修改",()=>save(false)),8),Pad(copy,8)),0,16))));
         if(registered)
@@ -601,6 +612,11 @@ partial class MainWin : Window
                 ui.Measure(size);
                 ui.Arrange(new Rect(size));
                 ui.UpdateLayout();
+                if(i==1 || i==3 || i==6 || i==7){
+                    var times=String.Join(" ",Descendants<TextBlock>(body).Select(x=>x.Text));
+                    if(!times.Contains("预计激活范围")||(!times.Contains("5h 重置")&&!times.Contains("周额度重置")))
+                        throw new Exception("cloud estimate missing on screen "+i);
+                }
                 if(i==1 || i==7){
                     var labels=Descendants<TextBlock>(body).Select(x=>x.Text).ToArray();
                     if(!labels.Any(x=>x.Contains("上次检验")) || !labels.Any(x=>x=="06:00") ||

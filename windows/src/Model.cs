@@ -30,6 +30,35 @@ static class U
     {
         return DateTimeOffset.FromUnixTimeSeconds(n).LocalDateTime;
     }
+    public static string ActivationRange(long due)
+    {
+        if(due<=0 || due>253402214399L)return "";
+        long center=(due+59)/60*60;
+        var start=Local(center-300);
+        var end=Local(center+300);
+        string format=start.Date==end.Date?"HH:mm":"MM/dd HH:mm";
+        if(start.ToUniversalTime().Subtract(start)!=end.ToUniversalTime().Subtract(end))format+=" zzz";
+        return start.ToString(format,CultureInfo.InvariantCulture)+" – "+end.ToString(format,CultureInfo.InvariantCulture);
+    }
+    // Linear projection from this account's seven-day window. Never used by the scheduler.
+    public static string ResetPreview(long due, Snapshot snapshot, long now)
+    {
+        if(due<=0 || due>253402214399L)return "";
+        long center=(due+59)/60*60;
+        var five=snapshot==null?null:snapshot.Five;
+        var week=snapshot==null?null:snapshot.Week;
+        bool active=five!=null && five.Reset>center && five.Active(now,300) && five.Reset<=now+18000;
+        long reset=active?five.Reset:center+18000;
+        if(week!=null && week.Reset>Math.Max(center,now) && week.Reset<=now+604800){
+            long elapsed=604800-(week.Reset-snapshot.At);
+            bool usable=snapshot.At<=now && now-snapshot.At<=18000 && elapsed>=3600 && week.Used>0 && week.Used<100;
+            bool early=usable && elapsed*week.Left < (Math.Min(reset,week.Reset)-snapshot.At)*week.Used;
+            if(week.Left==0 || early)
+                return "周额度重置  "+Local(week.Reset).ToString("MM/dd HH:mm")+(early?"  ·  按本周平均用量预计先耗尽":"  ·  周额度已用完");
+        }
+        if(active)return "当前 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+(five.Left==0?"  ·  额度不足，可能无法激活":"  ·  已在计时");
+        return "预计 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+"  ·  按新窗口估算 ±5 分钟";
+    }
     public static string Stamp(long n)
     {
         return n <= 0 ? "待同步" : Local(n).ToString("MM/dd HH:mm:ss");

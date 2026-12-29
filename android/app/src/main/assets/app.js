@@ -56,6 +56,8 @@ function task(x,t){
  const day=d?Q.date(new Date(d)).slice(5).replace('-','/'):'等待重置';
  return '<div class="card task">'+row('<b class="time">'+(d?Q.time(new Date(d)):'—')+'</b>',tag((local?'电脑':'云端')+' · '+status))+
  '<small>'+day+'　'+Q.frequency(t.days)+'</small><h3>'+esc(t.title)+'</h3><small>'+esc(t.detail||'轻量激活 · GPT-6 Luna')+'</small>'+
+ (!local&&d>0&&!t.paused?'<small class="activationRange">预计激活范围　'+Q.activationRange(d)+(t.priorDue?' · 按申请时间估算，改期待核实':t.changed?' · 官网待同步':'')+'</small>':'')+
+ (!local&&d>0&&d+300000>Date.now()&&!t.paused?'<small>'+esc(Q.resetPreview(d,x))+'</small>':'')+
  (t.message?'<small>'+esc(t.message)+'</small>':'')+
  (t.checked?'<small>核验于 '+Q.stamp(t.checked)+'</small>':'')+
  (mirror?'':actions(local?btn(t.paused?'启用':'暂停','toggle','',id):!t.confirmed&&!t.pending?btn('创建','submit','primary',id):btn('官网','manage','',id),btn('检验','check','',id),btn('编辑','edit','',id),btn('删除','del','danger',id)))+'</div>';
@@ -90,7 +92,7 @@ function prefs(){
  title('调度')+card(line('激活聊天清理','按账号扫描，永久删除仅回复「1」的激活聊天',btn('选择账号','pickChats'))+(a?line('官网自动清理',clean.mode==='off'?'关闭':clean.mode==='days'?'完成 '+clean.count+' 天后清理':'保留最近 '+clean.count+' 条',btn('修改','clean'))+line('重置后延迟','五小时 '+a.delays.five+' 分钟 · 每周 '+a.delays.week+' 分钟',btn('修改','delay')):'')+
  line('到期核验提醒',native?.exact()?'精确闹钟可用':'系统可能延迟通知',btn('设置','alarms'))+
  (state.pc?line('电脑本地计划',state.paused?'已暂停':'已启用',btn(state.paused?'恢复':'暂停','pauseAll')):''))+
- title('关于')+card(line('Codex 额度调度器','Android · 1.16.1',btn('说明','about')));
+ title('关于')+card(line('Codex 额度调度器','Android · 1.17.0',btn('说明','about')));
 }
 function render(){
  a=account(state.selected)||state.accounts[0];
@@ -153,7 +155,14 @@ function formTask(){
  t.detail=detail+' · '+(f.job?'继续工作区任务':'GPT-6 Luna 轻度');
  return t;
 }
-function preview(){try{const t=formTask();$('#expected').textContent='下次执行　'+Q.stamp(t.due)+'　'+Intl.DateTimeFormat().resolvedOptions().timeZone+(editor.x[t.kind]?.approx?' · 重置时间按官网倒计时估算':'')}catch(e){$('#expected').textContent=e.message}}
+function preview(){try{const t=formTask();$('#expected').textContent='下次执行　'+Q.stamp(t.due)+'　'+Intl.DateTimeFormat().resolvedOptions().timeZone+(editor.x[t.kind]?.approx?' · 重置时间按官网倒计时估算':'');
+ if(t.source==='cloud'){
+   const range=document.createElement('div');range.className='activationRange';
+   range.textContent='预计激活范围　'+Q.activationRange(t.due)+' · 官网排期前后约 5 分钟';
+   const reset=document.createElement('div');reset.textContent=Q.resetPreview(t.due,editor.x);
+   $('#expected').append(range,reset);
+ }
+ }catch(e){$('#expected').textContent=e.message}}
 function persist(open){
  const f=editor,x=f.x,t=formTask();
  if(t.source==='pc'){if(!x.pc)throw Error('请先在设置中配对电脑');return pc('schedule',x,{task:t})}
@@ -393,7 +402,7 @@ window.pcResult=r=>{
  toast(r.message||'已同步电脑');
 };
 function order(keys){pc('order',runner(),{keys})}
-const version=native?.version?.()||'1.16.1';
+const version=native?.version?.()||'1.17.0';
 function showProject(){
  sheet('GitHub · 关于与更新',
     '<h3>Codex 额度调度器</h3><small>Android · v'+esc(version)+'　 MIT License</small>'+

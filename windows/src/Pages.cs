@@ -192,7 +192,13 @@ partial class MainWin : Window
         if(c.Verdict=="content")summary=rule+"计划  ·  官网指令不符，请核对原任务";
         if(c.Verdict=="ambiguous")summary=rule+"计划  ·  官网有多条记录，无法唯一确认";
         if(c.CheckVersion<2 && c.CheckedAt>0&&!busy){result="旧版检验结果 · 待重新核实";color=Muted;}
-        var card=V(TaskHeading(c.Next(),kind,c.Title,summary,c.Confirmed?Teal:Ink,c.Tagged?c.Tag():""));
+        long next=c.Next();
+        var card=V(TaskHeading(next,kind,c.Title,summary,c.Confirmed?Teal:Ink,c.Tagged?c.Tag():""));
+        if(next>0 && c.Verdict!="paused" && c.Verdict!="pausedNoTime" && c.Verdict!="content" && c.Verdict!="ambiguous")
+        {
+            card.Children.Add(Pad(Txt("预计激活范围  "+U.ActivationRange(next)+(c.PriorDue>0?"   ·   按申请时间估算，改期待核实":c.CanSubmit()?"   ·   草稿未提交":""),13,Blue,true),0,6));
+            if(next+300>U.Now)card.Children.Add(Pad(Txt(U.ResetPreview(next,e.View(a),U.Now),12,Muted),0,3));
+        }
         string status=c.Status();
         if(status!="云端")card.Children.Add(Pad(Txt(status,12,Muted),0,6));
         var check=V(Txt(result,12,color,true));

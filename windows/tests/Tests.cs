@@ -110,6 +110,17 @@ class Tests
             static void ArchiveChecks()
             {
                 var p=new Profile{Owner="ownerA",Name="A"};
+                Ok(U.ActivationRange(U.Unix(new DateTime(2027,1,2,10,0,0)))=="09:55 – 10:05","cloud range");
+                Ok(U.ActivationRange(U.Unix(new DateTime(2027,1,2,23,59,1)))=="01/02 23:55 – 01/03 00:05","cloud range rounds before midnight");
+                long at=U.Unix(new DateTime(2027,1,2,20,0,0));
+                var forecast=new Snapshot{At=at,Week=new WindowData{Used=95,Reset=at+6*86400}};
+                Ok(U.ResetPreview(at+600,forecast,at).Contains("周额度重置"),"weekly pace runs out first");
+                forecast.Week.Used=10;
+                Ok(U.ResetPreview(at+600,forecast,at).Contains("01/03 01:10"),"next five-hour reset crosses midnight");
+                forecast.Five=new WindowData{Used=40,Reset=at+3600};
+                Ok(U.ResetPreview(at+600,forecast,at).Contains("01/02 21:00"),"active window retains reset");
+                forecast.Week.Used=100;
+                Ok(U.ResetPreview(at+600,forecast,at).Contains("已用完")&&U.ResetPreview(at+7*86400,forecast,at).Contains("预计 5h"),"depleted week expires");
                 long due=U.Now-900;
                 var old=new CloudTask{Confirmed=true,Due=due,Tagged=true,CheckVersion=2,Verdict="completedNoTime",CheckedAt=U.Now-50,
                     CompletedAt=U.Now-50,CompletionEstimated=true,Title="old"};

@@ -2,6 +2,17 @@ const assert=require('node:assert/strict'), fs=require('node:fs');
 const Q=require('../app/src/main/assets/core');
 const {chromium}=require('playwright');
 const fixed=new Date(2027,0,4,5,0).getTime();
+assert.equal(Q.activationRange(fixed),'04:55 – 05:05');
+assert.equal(Q.activationRange(+new Date(2026,11,31,23,59,1)),'12/31 23:55 – 01/01 00:05');
+const forecast={at:fixed,week:{left:5,reset:fixed+6*86400000}};
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/预计先耗尽/);
+assert.match(Q.resetPreview(fixed+7*86400000,forecast,fixed),/预计 5h/);
+forecast.week.left=95;
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/10:10/);
+forecast.five={reset:fixed+3600000,left:30};
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/06:00/);
+forecast.week.left=0;
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/已用完/);
 const activation={tag:'SQ-123456ABCD',owned:'owner',confirmed:true,archived:true,submittedDue:1,due:1,completed:2,verdict:'completed',source:'cloud'};
 const eligible=tasks=>Q.chats({id:'owner',tasks},3).length;
 assert.equal(eligible([activation]),1);
@@ -92,7 +103,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.17.0'},'发现 Android 新版',true],[{version:'1.16.1'},'当前已是最新版本',false],[{version:'1.16.1-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.18.0'},'发现 Android 新版',true],[{version:'1.17.0'},'当前已是最新版本',false],[{version:'1.17.0-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -107,7 +118,12 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.fill('#minutes','0');await tap('保存草稿');
  assert.deepEqual(await page.evaluate(()=>a.delays),{five:9,week:0});
  await tap('新建计划');await page.selectOption('#kind','week');await tap('保存草稿');assert.equal(await page.evaluate(()=>a.tasks.length),2);
- await tap('关闭');await tap('新建计划');await tap('每周');await tap('三');await page.fill('#clock','10:00');await tap('保存草稿');
+ await tap('关闭');await tap('新建计划');await tap('每周');await tap('三');await page.fill('#clock','10:00');
+ assert.match(await page.innerText('#expected'),/重置/);
+ assert.match(await page.innerText('#expected'),/09:55 – 10:05/);
+ await tap('保存草稿');
+ assert.match(await page.innerText('#app'),/09:55 – 10:05/);
+ assert.match(await page.locator('.task').filter({hasText:'09:55 – 10:05'}).first().innerText(),/重置/);
  assert.equal(await page.evaluate(()=>a.tasks.at(-1).days),5);
  await tap('新建计划');await tap('每天');await page.fill('#clock','10:00');await tap('保存草稿');assert.equal(await page.evaluate(()=>a.tasks.length),3);await tap('关闭');
  await tap('编辑');await page.fill('#name','<test> & "计划"');await tap('保存修改');assert.equal(await page.locator('test').count(),0);
@@ -117,7 +133,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  assert.deepEqual(await page.evaluate(()=>a.delays),{five:5,week:5});
  await page.evaluate(()=>{a.five={left:100,reset:Date.now()+800000};a.week={left:0,reset:Date.now()+900000};a.queue=[{title:'测试任务',model:'demo',key:'a',updated:Date.now()}];a.pc='a';a.logs=[{title:'任务',source:'pc',checked:Date.now(),result:'完成'}];save();render()});
  await page.evaluate(()=>go('home'));
- await tap('新建计划');await tap('电脑本地');await tap('优先续跑');await tap('工作日');await page.fill('#clock','11:00');await tap('添加时间');await page.fill('#time0','01:00');
+ await tap('新建计划');await tap('电脑本地');assert.equal(await page.locator('#expected .activationRange').count(),0);await tap('优先续跑');await tap('工作日');await page.fill('#clock','11:00');await tap('添加时间');await page.fill('#time0','01:00');
  assert.deepEqual(await page.evaluate(()=>{const t=formTask();return [t.days,t.times,t.job]}),[31,'01:00,11:00','smart']);
  await tap('不重复');await page.selectOption('#kind','week');await tap('每次重置');await tap('日');await page.fill('#minutes','7');
  assert.deepEqual(await page.evaluate(()=>{const t=formTask();return [t.kind,t.repeat,t.delay,t.weekMask]}),['week',true,7,63]);

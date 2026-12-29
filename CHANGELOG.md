@@ -2,6 +2,16 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.17.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.17.0) · 2026-12-30
+
+预览同时显示预计 5 小时重置时间。周额度已用完或按本周平均用量预计先耗尽时，显示周重置时间。
+
+The preview includes a five-hour reset estimate or the weekly reset if the weekly allowance is depleted or projected to run out first.
+
+Windows / Android · 云端任务设置和列表显示预计激活范围。按官网计划时间前后各 5 分钟估算，跨午夜显示两端日期。仅作提示，不改变排期或保证额度激活。
+
+Cloud editors and lists show an estimated five-minute window on either side of the scheduled time, with dates across midnight. No schedule changes or activation guarantees.
+
 ## [v1.16.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.16.1) · 2026-12-29
 
 修复单次云端任务改期未确认、官网已完成但未提供运行时间时仍留在待办的问题。新旧时间都已过且核验通过后移至执行记录，保留两个计划时间，不删除官网历史。
