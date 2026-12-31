@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.19.4](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.4) · 2027-01-01
+
+Windows 和 Android 的任务列表与设置页恢复预计激活范围原字号。5 小时和周额度重置时间改为灰色，计算和排期不变。
+
+Windows and Android restore the original activation range text size and show both reset times in gray in the task list and editor. Estimates and schedules are unchanged.
+
 ## [v1.19.3](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.3) · 2027-01-01
 
 Windows 和 Android 现在也会显示正常用量下的周重置时间。任务列表和设置页的预计激活范围字号加大一号。

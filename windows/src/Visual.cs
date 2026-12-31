@@ -19,6 +19,7 @@ namespace ShiQi
 {
 partial class MainWin : Window
 {
+    const string ResetGray = "#606873";
     const string Ink = "#182943", Muted = "#607392", Blue = "#285BE2", Teal = "#087F74", Line = "#E1E8F2",
                  Pale = "#F3F6FB", Navy = "#101E35", Soft = "#EAF0FF", Red = "#BC4038";
     static Brush B(string color)

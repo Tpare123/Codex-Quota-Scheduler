@@ -52,8 +52,8 @@ partial class MainWin : Window
         var shift=DelayField(owner,kind,true);
         var fields=new MomentFields(this,queued!=null?U.Local(queued.Due):editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
         var note=Txt("",12,Muted);
-        var estimate=Txt("",14,Blue,true);
-        var resetEstimate=Txt("",13,Blue,true);
+        var estimate=Txt("",13,Blue,true);
+        var resetEstimate=Txt("",13,ResetGray);
         Action<long> showRange=due=>{
             estimate.Text=due>U.Now?"预计激活范围  "+U.ActivationRange(due)+"   ·   官网排期前后约 5 分钟":"";
             resetEstimate.Text=estimate.Text==""?"":U.ResetPreview(due,e.PlannerView(owner),U.Now);
@@ -675,6 +675,10 @@ partial class MainWin : Window
                     var times=String.Join(" ",Descendants<TextBlock>(body).Select(x=>x.Text));
                     if(!times.Contains("预计激活范围")||(!times.Contains("5h 重置")&&!times.Contains("周额度重置")))
                         throw new Exception("cloud estimate missing on screen "+i);
+                    var timeLabels=Descendants<TextBlock>(body).ToArray();
+                    if(!timeLabels.Any(t=>t.Text.StartsWith("预计激活范围") && t.FontSize==13 && t.Foreground.ToString()=="#FF285BE2") ||
+                       !timeLabels.Any(t=>t.Text.Contains("5h 重置") && t.Foreground.ToString()=="#FF606873"))
+                        throw new Exception("cloud preview style "+i);
                 }
                 if(i==1 || i==7){
                     var labels=Descendants<TextBlock>(body).Select(x=>x.Text).ToArray();
