@@ -5,14 +5,14 @@ const fixed=new Date(2027,0,4,5,0).getTime();
 assert.equal(Q.activationRange(fixed),'04:55 – 05:05');
 assert.equal(Q.activationRange(+new Date(2026,11,31,23,59,1)),'12/31 23:55 – 01/01 00:05');
 const forecast={at:fixed,week:{left:5,reset:fixed+6*86400000}};
-assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/预计先耗尽/);
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/^预计 5h 重置.*10:10.*\n周额度重置.*预计先耗尽/);
 assert.match(Q.resetPreview(fixed+7*86400000,forecast,fixed),/预计 5h/);
 forecast.week.left=95;
 assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/10:10/);
 forecast.five={reset:fixed+3600000,left:30};
 assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/06:00/);
 forecast.week.left=0;
-assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/已用完/);
+assert.match(Q.resetPreview(fixed+600000,forecast,fixed),/^当前 5h 重置.*06:00.*\n周额度重置.*已用完/);
 const activation={tag:'SQ-123456ABCD',owned:'owner',confirmed:true,archived:true,submittedDue:1,due:1,completed:2,verdict:'completed',source:'cloud'};
 const eligible=tasks=>Q.chats({id:'owner',tasks},3).length;
 assert.equal(eligible([activation]),1);
@@ -112,7 +112,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.20.0'},'发现 Android 新版',true],[{version:'1.19.1'},'当前已是最新版本',false],[{version:'1.19.1-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.20.0'},'发现 Android 新版',true],[{version:'1.19.2'},'当前已是最新版本',false],[{version:'1.19.2-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -122,6 +122,17 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.evaluate(()=>{a.five={reset:Date.now()+4850000,left:68};a.week={reset:Date.now()+38600000,left:93};a.at=Date.now();save();render()});
  await tap('新建计划');await page.selectOption('#kind','five');await page.fill('#minutes','9');await tap('保存草稿');
  assert.equal(await page.evaluate(()=>a.tasks.length),1);
+ await page.evaluate(()=>{
+   const at=Date.now(),account={...a,at,five:null,week:{left:5,reset:at+6*86400000}};
+   for(const confirmed of [false,true]){
+     const el=document.createElement('div');
+     el.innerHTML=task(account,{...a.tasks[0],confirmed,due:at+3600000});
+     document.body.append(el);
+     const preview=el.querySelector('.resetPreview');
+     if(!preview||!/^预计 5h 重置.*\n周额度重置/.test(preview.innerText)||getComputedStyle(preview).whiteSpace!=='pre-line')throw Error('missing reset preview');
+     el.remove();
+   }
+ });
  await page.reload();await tap('新建计划');await page.selectOption('#kind','five');assert.equal(await page.inputValue('#minutes'),'9');
  await page.selectOption('#kind','week');assert.equal(await page.inputValue('#minutes'),'5');
  await page.fill('#minutes','0');await tap('保存草稿');

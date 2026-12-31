@@ -210,7 +210,7 @@ partial class MainWin : Window
         if(next>0 && c.Verdict!="paused" && c.Verdict!="pausedNoTime" && c.Verdict!="content" && c.Verdict!="ambiguous")
         {
             card.Children.Add(Pad(Txt("预计激活范围  "+U.ActivationRange(next)+(c.PriorDue>0?"   ·   按申请时间估算，改期待核实":c.CanSubmit()?"   ·   草稿未提交":""),13,Blue,true),0,6));
-            if(next+300>U.Now)card.Children.Add(Pad(Txt(U.ResetPreview(next,e.View(a),U.Now),12,Muted),0,3));
+            if(next+300>U.Now)card.Children.Add(Pad(Txt(U.ResetPreview(next,e.View(a),U.Now),13,Blue,true),0,3));
         }
         string status=c.Status();
         if(status!="云端")card.Children.Add(Pad(Txt(status,12,Muted),0,6));

@@ -16,14 +16,15 @@ const Quota=(()=>{
    const center=round(due),five=a?.five,week=a?.week,at=a?.at;
    const active=five?.reset>Math.max(center,now)&&five.reset<=now+18000000&&(five.left<100||five.reset<=now+17995000);
    const reset=active?five.reset:center+18000000;
+   let weekly='';
    if(week?.reset>Math.max(center,now)&&week.reset<=now+604800000){
      const elapsed=604800000-(week.reset-at);
      const usable=at<=now&&now-at<=18000000&&elapsed>=3600000&&week.left>0&&week.left<100;
      const early=usable&&elapsed*week.left<(Math.min(reset,week.reset)-at)*(100-week.left);
-     if(week.left===0||early)return '周额度重置　'+stamp(week.reset)+(early?' · 按本周平均用量预计先耗尽':' · 周额度已用完');
+     if(week.left===0||early)weekly='\n周额度重置　'+stamp(week.reset)+(early?' · 按本周平均用量预计先耗尽':' · 周额度已用完');
    }
-   if(active)return '当前 5h 重置　'+stamp(reset)+(five.left===0?' · 额度不足，可能无法激活':' · 已在计时');
-   return '预计 5h 重置　'+stamp(reset)+' · 按新窗口估算 ±5 分钟';
+   if(active)return '当前 5h 重置　'+stamp(reset)+(five.left===0?' · 额度不足，可能无法激活':' · 已在计时')+weekly;
+   return '预计 5h 重置　'+stamp(reset)+' · 按新窗口估算 ±5 分钟'+weekly;
  }
  function future(days,clock,now=Date.now()){
    if(!Number.isInteger(days)||days<1||days>127||!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))throw Error('请选择星期和时间');

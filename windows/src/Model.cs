@@ -49,15 +49,16 @@ static class U
         var week=snapshot==null?null:snapshot.Week;
         bool active=five!=null && five.Reset>center && five.Active(now,300) && five.Reset<=now+18000;
         long reset=active?five.Reset:center+18000;
+        string weekly="";
         if(week!=null && week.Reset>Math.Max(center,now) && week.Reset<=now+604800){
             long elapsed=604800-(week.Reset-snapshot.At);
             bool usable=snapshot.At<=now && now-snapshot.At<=18000 && elapsed>=3600 && week.Used>0 && week.Used<100;
             bool early=usable && elapsed*week.Left < (Math.Min(reset,week.Reset)-snapshot.At)*week.Used;
             if(week.Left==0 || early)
-                return "周额度重置  "+Local(week.Reset).ToString("MM/dd HH:mm")+(early?"  ·  按本周平均用量预计先耗尽":"  ·  周额度已用完");
+                weekly="\n周额度重置  "+Local(week.Reset).ToString("MM/dd HH:mm")+(early?"  ·  按本周平均用量预计先耗尽":"  ·  周额度已用完");
         }
-        if(active)return "当前 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+(five.Left==0?"  ·  额度不足，可能无法激活":"  ·  已在计时");
-        return "预计 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+"  ·  按新窗口估算 ±5 分钟";
+        if(active)return "当前 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+(five.Left==0?"  ·  额度不足，可能无法激活":"  ·  已在计时")+weekly;
+        return "预计 5h 重置  "+Local(reset).ToString("MM/dd HH:mm")+"  ·  按新窗口估算 ±5 分钟"+weekly;
     }
     public static string Stamp(long n)
     {

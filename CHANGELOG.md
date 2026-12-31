@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.19.2](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.2) · 2027-01-01
+
+Windows 和 Android 的云端任务列表和设置页同时显示 5 小时重置时间和适用的周额度提醒。已核对任务和草稿显示一致，排期不变。
+
+Windows and Android keep the five-hour reset visible alongside weekly warnings in the cloud editor and task list, for both drafts and verified tasks. Scheduling is unchanged.
+
 ## [v1.19.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.1) · 2026-12-31
 
 修复 Windows 和 Android 在月末、年末创建云端任务时可能卡在选日期的问题。等待日历切换到目标月份后再选日期，并在提交前复核。旧草稿不会自动补发。
