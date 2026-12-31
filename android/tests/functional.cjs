@@ -112,7 +112,7 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  await page.setViewportSize({width:390,height:844});
  await tap('GitHub · 关于与检查更新');
  if(process.env.QUOTA_PREVIEW)await page.screenshot({path:process.env.QUOTA_PREVIEW,animations:'disabled'});
- for(const [r,status,update] of [[{version:'1.20.0'},'发现 Android 新版',true],[{version:'1.19.2'},'当前已是最新版本',false],[{version:'1.19.2-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
+ for(const [r,status,update] of [[{version:'1.20.0'},'发现 Android 新版',true],[{version:'1.19.3'},'当前已是最新版本',false],[{version:'1.19.3-beta'},'检查失败',false],[{error:'asset'},'未找到',false],[{error:'rate'},'限制',false],[{},'检查失败',false]]){
     await page.evaluate(r=>window.projectResult(r),r);
     assert.ok((await page.innerText('#releaseState')).includes(status));
     assert.equal(await page.locator('#download button').count(),Number(update));
@@ -124,11 +124,13 @@ console.log('PASS',cases,'weekday cases, delay bounds, deduplication, reset, his
  assert.equal(await page.evaluate(()=>a.tasks.length),1);
  await page.evaluate(()=>{
    const at=Date.now(),account={...a,at,five:null,week:{left:5,reset:at+6*86400000}};
-   for(const confirmed of [false,true]){
+   for(const confirmed of [false,true])for(const left of [5,95]){
+     account.week.left=left;
      const el=document.createElement('div');
      el.innerHTML=task(account,{...a.tasks[0],confirmed,due:at+3600000});
      document.body.append(el);
      const preview=el.querySelector('.resetPreview');
+     if(getComputedStyle(el.querySelector('.rangeTime')).fontSize!=='14px'||preview.textContent.includes('预计先耗尽')!==(left===5))throw Error('range size or weekly warning');
      if(!preview||!/^预计 5h 重置.*\n周额度重置/.test(preview.innerText)||getComputedStyle(preview).whiteSpace!=='pre-line')throw Error('missing reset preview');
      el.remove();
    }

@@ -116,6 +116,7 @@ class Tests
                 var forecast=new Snapshot{At=at,Week=new WindowData{Used=95,Reset=at+6*86400}};
                 Ok(U.ResetPreview(at+600,forecast,at).StartsWith("预计 5h 重置  01/03 01:10") && U.ResetPreview(at+600,forecast,at).Contains("\n周额度重置"),"weekly pace runs out first");
                 forecast.Week.Used=10;
+                Ok(U.ResetPreview(at+600,forecast,at).EndsWith("周额度重置  01/08 20:00"),"normal weekly reset without warning");
                 Ok(U.ResetPreview(at+600,forecast,at).Contains("01/03 01:10"),"next five-hour reset crosses midnight");
                 forecast.Five=new WindowData{Used=40,Reset=at+3600};
                 Ok(U.ResetPreview(at+600,forecast,at).Contains("01/02 21:00"),"active window retains reset");

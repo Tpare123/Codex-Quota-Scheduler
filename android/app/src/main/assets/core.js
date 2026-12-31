@@ -21,7 +21,9 @@ const Quota=(()=>{
      const elapsed=604800000-(week.reset-at);
      const usable=at<=now&&now-at<=18000000&&elapsed>=3600000&&week.left>0&&week.left<100;
      const early=usable&&elapsed*week.left<(Math.min(reset,week.reset)-at)*(100-week.left);
-     if(week.left===0||early)weekly='\n周额度重置　'+stamp(week.reset)+(early?' · 按本周平均用量预计先耗尽':' · 周额度已用完');
+     weekly='\n周额度重置　'+stamp(week.reset);
+     if(week.left===0)weekly+=' · 周额度已用完';
+     else if(early)weekly+=' · 按本周平均用量预计先耗尽';
    }
    if(active)return '当前 5h 重置　'+stamp(reset)+(five.left===0?' · 额度不足，可能无法激活':' · 已在计时')+weekly;
    return '预计 5h 重置　'+stamp(reset)+' · 按新窗口估算 ±5 分钟'+weekly;

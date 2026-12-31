@@ -209,7 +209,7 @@ partial class MainWin : Window
         var card=V(TaskHeading(next,kind,c.Title,summary,c.Confirmed?Teal:Ink,c.Tagged?c.Tag():""));
         if(next>0 && c.Verdict!="paused" && c.Verdict!="pausedNoTime" && c.Verdict!="content" && c.Verdict!="ambiguous")
         {
-            card.Children.Add(Pad(Txt("预计激活范围  "+U.ActivationRange(next)+(c.PriorDue>0?"   ·   按申请时间估算，改期待核实":c.CanSubmit()?"   ·   草稿未提交":""),13,Blue,true),0,6));
+            card.Children.Add(Pad(Txt("预计激活范围  "+U.ActivationRange(next)+(c.PriorDue>0?"   ·   按申请时间估算，改期待核实":c.CanSubmit()?"   ·   草稿未提交":""),14,Blue,true),0,6));
             if(next+300>U.Now)card.Children.Add(Pad(Txt(U.ResetPreview(next,e.View(a),U.Now),13,Blue,true),0,3));
         }
         string status=c.Status();

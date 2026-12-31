@@ -52,11 +52,12 @@ partial class MainWin : Window
         var shift=DelayField(owner,kind,true);
         var fields=new MomentFields(this,queued!=null?U.Local(queued.Due):editing==null || editing.Next()<=U.Now ? SuggestedTime(view,owner) : U.Local(editing.Next()));
         var note=Txt("",12,Muted);
-        var estimate=Txt("",13,Blue,true);
+        var estimate=Txt("",14,Blue,true);
+        var resetEstimate=Txt("",13,Blue,true);
         Action<long> showRange=due=>{
             estimate.Text=due>U.Now?"预计激活范围  "+U.ActivationRange(due)+"   ·   官网排期前后约 5 分钟":"";
-            if(estimate.Text!="")estimate.Text+="\n"+U.ResetPreview(due,e.PlannerView(owner),U.Now);
-            estimate.Visibility=estimate.Text==""?Visibility.Collapsed:Visibility.Visible;
+            resetEstimate.Text=estimate.Text==""?"":U.ResetPreview(due,e.PlannerView(owner),U.Now);
+            resetEstimate.Visibility=estimate.Visibility=estimate.Text==""?Visibility.Collapsed:Visibility.Visible;
         };
         var error=Txt("",12,Red);
         var suggested=Btn("填入建议时间",()=>fields.Set(SuggestedTime(planning(),owner)),Soft,Blue);
@@ -296,7 +297,7 @@ partial class MainWin : Window
             Field("任务名称（可选，仅在本机显示）",name),
             Field("重复",frequencies),weekly,triggers,
             Field("计划时间  ·  本机时区",timeArea),
-            estimate,Pad(note,0,4),error,
+            estimate,resetEstimate,Pad(note,0,4),error,
             Pad(registered?H(Primary(editing.SubmissionPending?"保存并等待核验":"保存并自动检验",()=>save(true)),Pad(Btn("仅保存本机修改",()=>save(false)),8)):
                 H(Primary("创建并自动检验",()=>save(true)),Pad(Btn(editing==null?"保存草稿":"保存修改",()=>save(false)),8),Pad(copy,8)),0,16))));
         if(registered)
