@@ -49,12 +49,12 @@
 
 ## 下载与安装
 
-| 平台 | 正式版 v1.19.0 | 使用条件 |
+| 平台 | 正式版 v1.19.1 | 使用条件 |
 | --- | --- | --- |
-| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.0/CodexQuotaScheduler-1.19.0-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.0/CodexQuotaScheduler-1.19.0-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
+| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.1/CodexQuotaScheduler-1.19.1-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.1/CodexQuotaScheduler-1.19.1-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.0/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.1/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
 
 <details>
 <summary>如何校验下载文件并保留现有设置？</summary>
@@ -62,8 +62,8 @@
 在 Windows 下载目录打开 PowerShell，按实际文件名执行下列命令。下载了哪个包就检查哪一行。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.0-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.0-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.1-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.1-Android.apk
 ```
 
 将输出与同一版本校验表中同名文件的完整摘要比对，忽略字母大小写。不一致时先停止安装。升级 Windows 版前从托盘退出，完整解压到新目录，验证后再切换快捷方式。Android 请直接覆盖安装。若系统提示签名冲突，先核对包来源，避免卸载导致本机记录丢失。

@@ -6,8 +6,8 @@ android {
         applicationId 'app.quota.mobile'
         minSdk 26
         targetSdk 36
-        versionCode 16
-        versionName '1.19.0'
+        versionCode 17
+        versionName '1.19.1'
     }
     buildTypes {
         debug { applicationIdSuffix '.dev' }

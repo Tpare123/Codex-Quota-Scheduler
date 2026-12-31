@@ -46,6 +46,7 @@ partial class MainWin
             case "legacy":return "旧档案缺少邮箱校验信息，请在登录窗口补充";
             case "identity":return "网页未显示唯一登录邮箱，无法核实账号";
             case "network":return "官网加载失败，请检查网络后重试";
+            case "calendar":return "官网日期未能确认，请检查草稿日期后重试";
             case "runtime":return "缺少 WebView2，请在偏好设置检查运行环境";
             case "error":return "检验中断，请检查 WebView2 后重试";
             case "timeout":return "官网响应超时，请稍后重试";

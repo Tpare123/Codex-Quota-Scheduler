@@ -339,6 +339,8 @@ partial class MainWin
                 }
                 else if(data[0].StartsWith("未提交"))
                 {
+                    if(background && !item.SubmissionPending && Regex.IsMatch(data[0],@"^未提交 · (月份|日历月份未更新|请核对日期|日期未更新|请手动选择日期|请手动选择月份)"))
+                    {stop("calendar");return;}
                     reveal();state.Foreground=B(Red);state.Text="未提交 · 表单核验未通过。请关闭并检查计划，避免重复创建。";
                 }
             }

@@ -97,6 +97,41 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>document.getElementById('sq-active').sqCommit()),true);
  assert.equal(await page.evaluate(()=>window.submitted),true);
  console.log('PASS calendar change, read-only combobox and exact 18:38');
+ // The website keeps the old month mounted during a slide. A second click
+ // would either skip the desired month or hit a disabled Previous button.
+ for(const direction of [-1,1]){
+   await page.reload();
+   const end=new Date(new Date().getFullYear()+1,direction<0?11:0,31,18,44);
+   await page.evaluate(({ms,direction})=>{
+     const target=new Date(ms),d=document.querySelector("dialog");
+     const first=new Date(target.getFullYear(),target.getMonth()-direction,1);
+     const fmt=t=>t.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+     const date=d.querySelector("[role=switch]").nextElementSibling;
+     date.innerText=fmt(first);date.setAttribute("aria-controls","picker");
+     const picker=document.createElement("div");picker.id="picker";picker.hidden=true;d.append(picker);
+     date.onclick=()=>picker.hidden=false;
+     const nav=document.createElement("button");nav.setAttribute("aria-label",direction<0?"Previous month":"Next month");
+     picker.append(nav);window.moves=0;
+     function draw(t){
+       const month=document.createElement("div");month.dataset.calendar="true";
+       month.innerHTML="<p>"+t.getFullYear()+"年"+(t.getMonth()+1)+"月</p><button>31</button>";
+       picker.append(month);
+       month.querySelector("button").onclick=()=>{date.innerText=fmt(t);picker.hidden=true;};
+       return month;
+     }
+     const old=draw(first);
+     nav.onclick=()=>{
+       window.moves++;nav.disabled=true;
+       setTimeout(()=>{old.dataset.exiting="";draw(target);},direction<0?80:430);
+     };
+     const zone=document.createElement("button");zone.setAttribute("aria-label","时区");
+     zone.innerText=Intl.DateTimeFormat().resolvedOptions().timeZone;d.append(zone);
+   },{ms:+end,direction});
+   await page.addScriptTag({content:"(()=>{const SHIQI_DESKTOP_TASK="+end.getTime()/1000+",SHIQI_TAG='"+tag+"',SHIQI_COMMIT=true;"+source+"})();"});
+   await page.waitForFunction(()=>{const s=document.getElementById("sq-active");return s?.sqCommit||s?.dataset.message?.startsWith("未提交 ·");},null,{timeout:9000});
+   assert.deepEqual(await page.evaluate(()=>[window.moves,!!document.getElementById("sq-active").sqCommit,!!window.submitted]),[1,true,false]);
+ }
+ console.log('PASS December/January in both directions with overlapping slides, delayed render and disabled navigation');
  const verify=require('node:fs').readFileSync('extension/verify.js','utf8');
  const due=Math.ceil(stamp/60)*60;
  const moment=new Date(due*1000);

@@ -2,6 +2,12 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.19.1](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.1) · 2026-12-31
+
+修复 Windows 和 Android 在月末、年末创建云端任务时可能卡在选日期的问题。等待日历切换到目标月份后再选日期，并在提交前复核。旧草稿不会自动补发。
+
+Windows and Android now wait for the calendar to change months before selecting a date. This fixes cloud task creation during month and year transitions. Existing drafts are not resubmitted automatically.
+
 ## [v1.19.0](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.0) · 2026-12-30
 
 Windows 和 Android 账号管理新增「一键同步全部」，默认打开软件时自动同步，可关闭。逐个处理已保存账号，个别账号失败不会中断其余账号。

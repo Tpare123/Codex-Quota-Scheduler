@@ -140,16 +140,29 @@
     if(matchesDay())return matchesDay;
     await click(date,"日期");
     const calendar=()=>document.getElementById(el.getAttribute("aria-controls"))||document;
-    const current=()=>many(calendar(),"p,[aria-live],caption,h2").map(name).find(s=>Number.isFinite(month(s)));
+    // During a slide both months remain in the DOM, in either order.
+    // Wait for the new heading before deciding whether another click is needed.
+    const active=el=>!el.closest('[data-exiting],[aria-hidden="true"],[inert]');
+    const current=()=>{
+      const months=many(calendar(),"p,[aria-live],caption,h2").filter(active)
+        .map(el=>({el,m:month(name(el))})).filter(x=>Number.isFinite(x.m));
+      if(!months.length || months.some(x=>x.m!==months[0].m))return null;
+      return months[0];
+    };
+    let previous=null;
     for(let steps=0;steps<14;steps++){
-      const m=month(await wait(current,"请手动选择日期"));
-      if(!Number.isFinite(m))throw Error("无法识别日历");
+      const {el:header,m}=await wait(()=>{
+        const view=current();
+        return view && view.m!==previous && view;
+      },"日历月份未更新");
       if(m===targetMonth){
-        const targets=many(calendar(),btn).filter(b=>!b.disabled && b.getAttribute("aria-disabled")!=="true" && 
+        const panel=header.closest("[data-calendar]")||calendar();
+        const targets=many(panel,btn).filter(b=>active(b) && !b.disabled && b.getAttribute("aria-disabled")!=="true" &&
           (b.closest("[data-day]")?b.closest("[data-day]").dataset.day===pretty.slice(0,10):b.innerText.trim()===String(when.getDate())));
         if(targets.length!==1)throw Error("请核对日期");
-        await click(()=>targets[0],"选择日期");if(!matchesDay())throw Error("日期未更新，请核对");return matchesDay;
+        await click(()=>targets[0],"选择日期");await wait(matchesDay,"日期未更新，请核对");return matchesDay;
       }
+      previous=m;
       await click(()=>choose(calendar(),btn,m<targetMonth?/^(Next month|Nächster Monat|Mois suivant|下个月|下一月)$/i:/^(Previous month|Vorheriger Monat|Mois précédent|上个月|上一月)$/i),"月份");
     }
     throw Error("请手动选择月份");
