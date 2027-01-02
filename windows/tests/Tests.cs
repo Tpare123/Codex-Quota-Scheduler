@@ -244,6 +244,20 @@ class Tests
                 GuardChecks();
                 var executable = Path.Combine(site, "codex.exe");
                 File.Copy(Desk.Exe, executable);
+                bool rejected=false;
+                try { Client.Find(executable); } catch(Rule) { rejected=true; }
+                Ok(rejected,"reject renamed unsigned executable");
+                File.Copy(Path.Combine(Environment.SystemDirectory,"cmd.exe"),executable,true);
+                Ok(!TrustedClient.Valid(executable),"reject signed foreign publisher");
+                executable=Desk.Exe;
+                var official=Environment.GetEnvironmentVariable("SHIQI_TEST_OFFICIAL");
+                if(!String.IsNullOrEmpty(official))
+                {
+                    string testCliHome=Path.Combine(U.Root,"empty-cli-home");
+                    Directory.CreateDirectory(testCliHome);
+                    using(var wire=new Wire(Client.Find(official),testCliHome,System.Threading.CancellationToken.None))
+                        Ok(true,"signed Codex stdio initialize without account or turn");
+                }
                 long n = U.Now;
                 var leap=new DateTime(2028,2,29,9,58,0);
                 Ok(MainWin.RollValue(leap,0,1).Day==28,"leap year coerces day");

@@ -2,6 +2,11 @@
 
 [最新正式版 / Latest stable release](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [所有版本 / All releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases)
 
+## [v1.19.5](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.5) · 2027-01-02
+
+- Windows 在登录和启动服务前校验 Codex 的 Windows 签名和 OpenAI 发布者。自动查找会跳过不可信程序，手动路径验证失败时停止。Android 仅同步版本号。
+- Windows checks the Codex signature and OpenAI publisher before login or service startup. Discovery skips untrusted files and an invalid manual path stops the operation. Android only updates the version.
+
 ## [v1.19.4](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/tag/v1.19.4) · 2027-01-01
 
 Windows 和 Android 的任务列表与设置页恢复预计激活范围原字号。5 小时和周额度重置时间改为灰色，计算和排期不变。

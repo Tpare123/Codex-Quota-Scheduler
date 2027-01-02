@@ -3,6 +3,8 @@
 **简体中文** · [English](README.en.md)　｜　[下载正式版](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/latest) · [提交 Issue](https://github.com/Tpare123/Codex-Quota-Scheduler/issues/new/choose) · [参与开发](docs/CONTRIBUTING.md)
 
 [个人软件目录](https://tpare123.github.io/#dev) · [更新日志](CHANGELOG.md) · [MIT 许可](LICENSE)
+
+> Windows 在登录和启动服务前校验 Codex 的 Windows 签名和 OpenAI 发布者。自动查找会跳过不可信程序，手动路径验证失败时停止。Android 仅同步版本号。
 **Codex 额度用完了，等它恢复后，先继续哪条会话？**
 
 在 Android 手机上查看五小时和每周额度，安排 ChatGPT 云端定时任务。也可以配对 Windows 电脑，把因额度耗尽而中断的 Codex 会话排好顺序，让电脑在额度恢复后按优先级自动续跑。
@@ -49,12 +51,12 @@
 
 ## 下载与安装
 
-| 平台 | 正式版 v1.19.4 | 使用条件 |
+| 平台 | 正式版 v1.19.5 | 使用条件 |
 | --- | --- | --- |
-| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.4/CodexQuotaScheduler-1.19.4-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.4/CodexQuotaScheduler-1.19.4-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
+| Windows | [下载便携版 ZIP](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.5/CodexQuotaScheduler-1.19.5-Windows.zip) | 推荐 Windows 10 / 11，.NET Framework 4.8、[WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) |
+| Android | [下载 APK](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.5/CodexQuotaScheduler-1.19.5-Android.apk) | Android 8.0 及以上，界面需 WebView 87+，独立登录需 WebView 支持多配置文件 |
 
-从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.4/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
+从 [Releases](https://github.com/Tpare123/Codex-Quota-Scheduler/releases) 下载带平台名称的文件，Source code 是源码。请核对 [SHA-256 校验表](https://github.com/Tpare123/Codex-Quota-Scheduler/releases/download/v1.19.5/SHA256SUMS.txt)。Windows 版暂无受信任的发布者签名，系统可能提示未知发布者。Android 包已签名。请保留系统安全防护。
 
 <details>
 <summary>如何校验下载文件并保留现有设置？</summary>
@@ -62,8 +64,8 @@
 在 Windows 下载目录打开 PowerShell，按实际文件名执行下列命令。下载了哪个包就检查哪一行。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.4-Windows.zip
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.4-Android.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.5-Windows.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CodexQuotaScheduler-1.19.5-Android.apk
 ```
 
 将输出与同一版本校验表中同名文件的完整摘要比对，忽略字母大小写。不一致时先停止安装。升级 Windows 版前从托盘退出，完整解压到新目录，验证后再切换快捷方式。Android 请直接覆盖安装。若系统提示签名冲突，先核对包来源，避免卸载导致本机记录丢失。

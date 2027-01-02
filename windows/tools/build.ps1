@@ -9,6 +9,7 @@ $refs=@('System','System.Core','System.Xaml','System.Drawing','System.Windows.Fo
 $refs+=@('PresentationCore','PresentationFramework','WindowsBase')|ForEach-Object {"/r:$fw\WPF\$_.dll"}
 $opts=@('/nologo','/target:winexe','/platform:anycpu','/optimize+','/codepage:65001','/out:dist\ShiQi.exe','/main:ShiQi.App','/win32manifest:tools\app.manifest','/win32icon:work\logo.ico','/resource:work\logo.ico,logo.ico')
 if($Tests -or $Probe){$target=if($Probe){'Probe'}else{'Tests'};$opts=@('/nologo','/target:exe','/platform:anycpu','/codepage:65001',"/out:work\$target.exe","/main:ShiQi.$target","tests\$target.cs")}
+if($Tests){$opts+='/define:SHIQI_TESTS'}
 if($PhoneTests){$opts=@('/nologo','/target:exe','/platform:anycpu','/codepage:65001','/out:work\TestHost.exe','/main:ShiQi.TestHost','tests\TestHost.cs')}
 if($CheckUI){$opts=$opts -replace '^/out:.*','/out:work\CheckUI.exe';$opts+='/define:CHECK_UI'}
 $web=Join-Path $PWD 'vendor\WebView2'

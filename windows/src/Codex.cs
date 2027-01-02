@@ -16,9 +16,15 @@ static class Client
     {
         if (!string.IsNullOrWhiteSpace(user))
         {
+#if SHIQI_TESTS
+            if(user==Desk.Exe)return user;
+#endif
             if (Path.IsPathRooted(user) && File.Exists(user) &&
                 Path.GetFileName(user).Equals("codex.exe", StringComparison.OrdinalIgnoreCase))
-                return user;
+            {
+                if(!TrustedClient.Valid(user))throw new Rule("无法验证 OpenAI 签名，请选择官方 codex.exe");
+                return Path.GetFullPath(user);
+            }
             throw new Rule("请重新选择有效的 codex.exe");
         }
         var paths = new List<string>();
@@ -49,9 +55,9 @@ static class Client
         if (Directory.Exists(npm))
             paths.AddRange(Directory.GetFiles(npm, "codex.exe", SearchOption.AllDirectories)
                                .Where(f => f.Contains("windows")));
-        var path = paths.FirstOrDefault(f => !string.IsNullOrEmpty(f) && Path.IsPathRooted(f) && File.Exists(f));
+        var path = paths.Distinct(StringComparer.OrdinalIgnoreCase).FirstOrDefault(TrustedClient.Valid);
         if (path == null)
-            throw new Rule("未找到 Codex CLI，请在设置中选择官方 codex.exe");
+            throw new Rule("未找到签名有效的 OpenAI Codex CLI，请在设置中选择官方 codex.exe");
         return path;
     }
     public static ProcessStartInfo Start(string exe, string home, string args, bool visible)
@@ -100,10 +106,10 @@ class Wire : IDisposable
         {
             proc.ErrorDataReceived += (s, e) =>
             {};
-            proc.Start();
+            TrustedClient.Launch(proc);
             proc.BeginErrorReadLine();
             writer = new StreamWriter(proc.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true };
-            Call("initialize", new { clientInfo = new { name = "shiqi", title = U.Title, version = "1.19.4" } });
+            Call("initialize", new { clientInfo = new { name = "shiqi", title = U.Title, version = "1.19.5" } });
    Send(new{method="initialized",@params=new{}});
                 auth = Client.AuthVersion(home);
   }catch{

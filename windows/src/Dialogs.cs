@@ -420,7 +420,14 @@ partial class MainWin : Window
                 return;
             }
             if (login)
-                System.Diagnostics.Process.Start(Client.Start(Client.Find(cfg.Cli), folder, "login", true));
+            {
+                try
+                {
+                    using(var loginProcess=new System.Diagnostics.Process { StartInfo=Client.Start(Client.Find(cfg.Cli),folder,"login",true) })
+                        TrustedClient.Launch(loginProcess);
+                }
+                catch(Exception ex){warn.Text=ex.Message;return;}
+            }
             var a2 = new Profile { Name = "独立账号 " + (cfg.Accounts.Count + 1), Home = folder };
             cfg.Accounts.Add(a2);
             win.Close();
